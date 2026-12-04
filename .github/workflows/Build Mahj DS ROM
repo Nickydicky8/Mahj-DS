@@ -1,4 +1,3 @@
-```yaml
 # Builds the Mahj DS ROM on GitHub's servers. Nothing needs to be installed
 # on your own computer. Start it from the "Actions" tab ("Run workflow"),
 # or it runs by itself every time files are uploaded to the main branch.
