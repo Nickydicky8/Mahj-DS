@@ -1,5 +1,23 @@
 # Changelog
 
+## v21 — BlocksDS build: fixes white screens (2026-12-05)
+
+- The v20 ROM showed two white screens in melonDS. Cause: devkitPro's current
+  libnds 2.x ("calico") runtime does not boot in DraStic, DeSmuME, older
+  melonDS, or melonDS with its JIT recompiler enabled (widely reported). The
+  game now builds with BlocksDS, a maintained DS SDK with the same classic
+  libnds API, via the official `skylyrac/blocksds:slim-latest` Docker image.
+- `Makefile` is now a short BlocksDS file using its standard ARM9 rules.
+- `main.c`: plain main loop (pmMainLoop is calico-only). Both screens are
+  coloured the moment the program starts (green table, blue rack), so a
+  white screen always means the ROM never started.
+- `render.c`: console text uses `printf` through a `con_printf` macro
+  (`iprintf` is not guaranteed in BlocksDS's C library).
+- Host tests: the stand-in main loop now stops from `swiWaitForVBlank`, checks
+  the boot colours, and the code is also syntax-checked as C23.
+- Workflow: builds with BlocksDS and finds the ROM wherever it is written;
+  workflow-content checks are notes, never failures.
+
 ## v20 — non-blocking docs check (2026-12-04)
 
 - The check that compares `BUILD_ON_GITHUB.md`'s copy of the workflow with

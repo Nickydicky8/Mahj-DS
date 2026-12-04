@@ -4,6 +4,9 @@
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
+#define RGB15(r,g,b) ((u16)((r) | ((g) << 5) | ((b) << 10)))
+extern u16 BG_PALETTE[256];
+extern u16 BG_PALETTE_SUB[256];
 typedef struct { int dummy; } PrintConsole;
 typedef struct { int px, py; } touchPosition;
 #define MODE_0_2D 0
@@ -32,11 +35,11 @@ void vramSetBankC(int bank);
 void consoleInit(PrintConsole *c, int layer, int type, int size, int mapBase, int tileBase, int mainDisplay, int loadGraphics);
 void consoleSelect(PrintConsole *c);
 void consoleClear(void);
-int iprintf(const char *fmt, ...);
+/* render.c's con_printf is redirected here by the host build. */
+int stub_con_printf(const char *fmt, ...);
 void scanKeys(void);
 u32 keysDown(void);
 u32 keysHeld(void);
 void touchRead(touchPosition *t);
 void swiWaitForVBlank(void);
-int pmMainLoop(void);
 #endif

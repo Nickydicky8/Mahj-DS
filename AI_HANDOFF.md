@@ -1,4 +1,4 @@
-# AI handoff — Mahj DS (v20)
+# AI handoff — Mahj DS (v21)
 
 Read this first when continuing the project in a new session. Verify claims
 against the actual files; this note can lag the code.
@@ -17,7 +17,7 @@ against the actual files; this note can lag the code.
 - Repository: https://github.com/Nickydicky8/Mahj-DS (public; the user chose
   this and is fine with it). Do not add card scans or images back in.
 
-## 2. Status at v20
+## 2. Status at v21
 - Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
   optional second Charleston Left/Across/Right, blind passes on first Left and
   last Right, then optional courtesy pass; Jokers never passable; Flowers are
@@ -31,9 +31,9 @@ against the actual files; this note can lag the code.
   The host suite links the WHOLE game (incl. main/input/render) against
   `tests/stubs/nds_stub.c` and runs the real main loop for 60,000 frames of
   random input under ASan/UBSan.
-- First real build (v18, devkitARM GCC 15.2.0, image 20260221): every source
-  file compiled; the link failed only on the missing `game_move_selection`,
-  implemented in v19. Not yet run in an emulator or on hardware.
+- History: v18 compiled with devkitARM but failed to link (missing
+  `game_move_selection`, added in v19). v20 linked but booted to white screens
+  in melonDS because of the calico runtime; v21 switched to BlocksDS.
 
 ## 3. Conventions
 - Seats East=0, South=1 (human), West=2, North=3. Play moves to each player's
@@ -63,19 +63,23 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
 - The scanned card viewer is gone; show the card with game graphics instead.
 
 ## 6. Build facts
-- `Makefile` mirrors devkitPro's current `nds-examples/templates/arm9/Makefile`
-  (calico / libnds 2.x): `-specs=ds_arm9.specs`, `LIBS := -lnds9`,
-  `LIBDIRS := $(LIBNDS) $(PORTLIBS)`. `main.c` uses `pmMainLoop()` as libnds 2
-  requires. No NitroFS. Output `MahjDS.nds`.
-- Workflow `.github/workflows/build-nds.yml`: tests, sanitizers, then
-  `docker run devkitpro/devkitarm:20260221 make`, uploads artifact `MahjDS-ROM`.
-  `BUILD_ON_GITHUB.md` embeds a copy of the workflow; a test keeps them identical.
-- libnds calls in use: videoSetMode(Sub), vramSetBankA/C, consoleInit (7th arg
-  is mainDisplay), consoleSelect, consoleClear, iprintf, scanKeys, keysDown,
-  keysHeld, touchRead, swiWaitForVBlank, pmMainLoop, time().
-- `tests/stubs/nds.h` + `nds_stub.c` stand in for these on a PC; they are not
-  the real API. The devkitARM image does not put arm-none-eabi-gcc on PATH;
-  use `$DEVKITARM/bin/...` (make itself works through ds_rules).
+- Toolchain: **BlocksDS** (since v21), Docker image `skylyrac/blocksds:slim-latest`.
+  The Makefile sets NAME/GAME_* and includes
+  `$(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile`. Output `MahjDS.nds`.
+- Do NOT go back to devkitPro's libnds 2.x (calico): its ROMs boot to white
+  screens in DraStic (the user's target, no longer updated), DeSmuME, older
+  melonDS and melonDS with JIT. v18-v20 used it; v20 compiled and linked but
+  showed white screens in melonDS.
+- `main.c` colours both screens' backdrop first (boot signal), then a plain
+  `for (;;)` loop with `swiWaitForVBlank()`.
+- Screen text goes through `con_printf` (printf on the DS). libnds calls in use:
+  videoSetMode(Sub), vramSetBankA/C, consoleInit (7th arg is mainDisplay),
+  consoleSelect, consoleClear, scanKeys, keysDown, keysHeld, touchRead,
+  swiWaitForVBlank, BG_PALETTE / BG_PALETTE_SUB, RGB15, time().
+- Workflow `.github/workflows/build-nds.yml`: tests, sanitizers, BlocksDS build,
+  artifact `MahjDS-ROM`. `BUILD_ON_GITHUB.md` embeds a copy; mismatches are notes.
+- `tests/stubs/nds.h` + `nds_stub.c` stand in for libnds on a PC (not the real API).
+- Not yet verified by the user: whether the BlocksDS ROM boots in DraStic/melonDS.
 
 ## 7. Known simplifications and risks
 - AI picks tiles by simple scoring; it is not strategic.
@@ -88,8 +92,8 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
   should cache per-turn results on the 67 MHz ARM9.
 
 ## 8. Plan
-1. **First ROM (now):** v19 should link. User runs `FIRST_ROM_TEST.md` in
-   DraStic and reports; fix anything found.
+1. **First ROM (now):** v21 (BlocksDS) needs its first GitHub build and a
+   boot test in DraStic and melonDS (JIT off). Fix anything found.
 2. **Full game loop:** scoring and payments (section 5), wall game, East
    rotation, running scores, end-of-hand summary and next-hand flow.
 3. **AI:** pick target hands by distance from the current tiles; use them for

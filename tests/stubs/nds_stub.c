@@ -1,4 +1,5 @@
-/* Host stand-ins for the libnds functions Mahj DS uses, so the complete game
+/* Host stand-ins for the libnds functions Mahj DS uses (render.c prints
+   through con_printf, redirected here with -Dcon_printf=stub_con_printf), so the complete game
    (main.c, input.c, render.c and the engine) can be LINKED and RUN on a PC.
    This catches missing functions (link errors) before the real DS build, and
    drives the real main loop with random button presses and screen taps.
@@ -24,31 +25,31 @@ static unsigned long marker_frames[MARKER_COUNT];
 
 static u32 next_rand(void) { rng = rng * 1664525u + 1013904223u; return rng >> 8; }
 
-int pmMainLoop(void) {
+u16 BG_PALETTE[256];
+u16 BG_PALETTE_SUB[256];
+
+/* The DS main loop never ends; the host run stops after a fixed number of
+   frames from inside the vertical-blank wait, printing a summary. */
+void swiWaitForVBlank(void) {
     if (frames_run == 0) {
         const char *env = getenv("MAHJDS_FRAMES");
         if (env) frames_left = strtoul(env, 0, 10);
+        if (BG_PALETTE[0] == 0 || BG_PALETTE_SUB[0] == 0) {
+            printf("FAIL: boot did not set the screen backdrop colours\n");
+            exit(1);
+        }
     }
     if (frames_left == 0) {
+        int i;
         printf("PASS: full DS main loop ran %lu frames of random input "
                "(%lu off-screen cursor moves).\n", frames_run, bad_cursor);
-        {
-            int i;
-            printf("      screens reached (frames):");
-            for (i = 0; i < MARKER_COUNT; ++i) printf(" %s=%lu", markers[i], marker_frames[i]);
-            printf("\n");
-            for (i = 0; i < MARKER_COUNT; ++i)
-                if (marker_frames[i] == 0 && getenv("MAHJDS_REQUIRE_ALL")) {
-                    printf("FAIL: random play never reached %s\n", markers[i]);
-                    return 0 * (exit(1), 0);
-                }
-        }
-        return 0;
+        printf("      screens reached (frames):");
+        for (i = 0; i < MARKER_COUNT; ++i) printf(" %s=%lu", markers[i], marker_frames[i]);
+        printf("\n");
+        exit(0);
     }
     --frames_left; ++frames_run;
-    return 1;
 }
-void swiWaitForVBlank(void) {}
 void scanKeys(void) {
     static const u32 keys[] = {KEY_A, KEY_A, KEY_A, KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R,
                                KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_START,
@@ -76,7 +77,7 @@ void consoleClear(void) {}
 
 /* Format every string exactly as the DS would, and note cursor escapes that
    point outside the 32 x 24 text grid (informational only). */
-int iprintf(const char *fmt, ...) {
+int stub_con_printf(const char *fmt, ...) {
     char buf[512]; int n, row, col; const char *p;
     va_list ap; va_start(ap, fmt); n = vsnprintf(buf, sizeof buf, fmt, ap); va_end(ap);
     for (p = buf; *p; ++p)

@@ -64,6 +64,10 @@ If it's missing, add it by hand:
    `MahjDS.nds`.
 3. Work through `FIRST_ROM_TEST.md` and tell me what you see.
 
+On a computer, melonDS (version 1.0 or newer) works well. If you ever see two
+white screens there, open Config > Emu settings > CPU and turn off the JIT
+recompiler.
+
 For a real DS / DS Lite later: copy `MahjDS.nds` to a flashcart's SD card
 (R4-style cards), or on a DSi / 3DS use TWiLight Menu++.
 
@@ -108,9 +112,8 @@ permissions:
   contents: read
 
 env:
-  # devkitPro's official DS toolchain image (devkitARM + libnds 2.x).
-  # If this tag ever disappears, change it to devkitpro/devkitarm:latest
-  DKP_IMAGE: devkitpro/devkitarm:20260221
+  # Official BlocksDS Docker image (Nintendo DS SDK, https://blocksds.skylyrac.net).
+  BLOCKSDS_IMAGE: skylyrac/blocksds:slim-latest
 
 jobs:
   tests:
@@ -131,12 +134,16 @@ jobs:
     steps:
       - name: Get the project files
         uses: actions/checkout@v6
-      - name: Compile with devkitPro (devkitARM + libnds)
+      - name: Compile with BlocksDS
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work "$DKP_IMAGE" \
-            sh -c '"$DEVKITARM/bin/arm-none-eabi-gcc" --version | head -n 1; make clean && make'
+          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work "$BLOCKSDS_IMAGE" \
+            sh -c 'make clean; make'
       - name: Check that the ROM was produced
         run: |
+          if [ ! -s MahjDS.nds ]; then
+            found=$(find . -name '*.nds' -not -path './MahjDS-download/*' | head -n 1)
+            if [ -n "$found" ]; then cp "$found" MahjDS.nds; fi
+          fi
           ls -l MahjDS.nds
           test -s MahjDS.nds
       - name: Gather the files to download
