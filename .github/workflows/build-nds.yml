@@ -37,19 +37,22 @@ jobs:
       - name: Compile with BlocksDS
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work "$BLOCKSDS_IMAGE" \
-            sh -c 'make clean; make'
-      - name: Check that the ROM was produced
+            sh -c 'make clean; make && make ds-only'
+      - name: Check that both ROMs were produced
         run: |
-          if [ ! -s MahjDS.nds ]; then
-            found=$(find . -name '*.nds' -not -path './MahjDS-download/*' | head -n 1)
-            if [ -n "$found" ]; then cp "$found" MahjDS.nds; fi
-          fi
-          ls -l MahjDS.nds
+          ls -l *.nds
           test -s MahjDS.nds
+          test -s MahjDS-ds.nds
+      - name: Check the ROM headers (DS-only vs DSi-enhanced)
+        run: python3 tests/check_rom_header.py MahjDS-ds.nds MahjDS.nds
       - name: Gather the files to download
         run: |
           mkdir -p MahjDS-download
-          cp MahjDS.nds FIRST_ROM_TEST.md MahjDS-download/
+          # Main ROM: DS-only (DraStic, RetroArch, DS / DS Lite flashcarts)
+          cp MahjDS-ds.nds MahjDS-download/MahjDS.nds
+          # DSi / 3DS (DSi-enhanced hybrid)
+          cp MahjDS.nds MahjDS-download/MahjDS-DSi.nds
+          cp FIRST_ROM_TEST.md MahjDS-download/
       - name: Upload the ROM (appears under "Artifacts" on the run page)
         uses: actions/upload-artifact@v6
         with:
