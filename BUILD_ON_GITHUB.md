@@ -52,8 +52,9 @@ If it's missing, add it by hand:
 4. Wait 3–5 minutes. A yellow circle means running, a green check means
    success and a red X means it failed (see Part D).
 5. Click the finished run. Scroll down to **Artifacts** and click
-   **MahjDS-ROM**. Your browser downloads a zip containing `MahjDS.nds` and
-   `FIRST_ROM_TEST.md`.
+   **MahjDS-ROM**. Your browser downloads a zip containing `MahjDS.nds`
+   (DS-only: use this one in DraStic, RetroArch and on a DS / DS Lite),
+   `MahjDS-DSi.nds` (for DSi / 3DS) and `FIRST_ROM_TEST.md`.
 
 ## Part C — Play it in DraStic (Android)
 
@@ -64,7 +65,9 @@ If it's missing, add it by hand:
    `MahjDS.nds`.
 3. Work through `FIRST_ROM_TEST.md` and tell me what you see.
 
-On a computer, melonDS (version 1.0 or newer) works well. If you ever see two
+In RetroArch, load `MahjDS.nds` with the melonDS DS core; it starts in DS
+mode, so no DSi files are needed. On a computer, standalone melonDS (version
+1.0 or newer) works well. If you ever see two
 white screens there, open Config > Emu settings > CPU and turn off the JIT
 recompiler.
 
@@ -137,19 +140,22 @@ jobs:
       - name: Compile with BlocksDS
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work "$BLOCKSDS_IMAGE" \
-            sh -c 'make clean; make'
-      - name: Check that the ROM was produced
+            sh -c 'make clean; make && make ds-only'
+      - name: Check that both ROMs were produced
         run: |
-          if [ ! -s MahjDS.nds ]; then
-            found=$(find . -name '*.nds' -not -path './MahjDS-download/*' | head -n 1)
-            if [ -n "$found" ]; then cp "$found" MahjDS.nds; fi
-          fi
-          ls -l MahjDS.nds
+          ls -l *.nds
           test -s MahjDS.nds
+          test -s MahjDS-ds.nds
+      - name: Check the ROM headers (DS-only vs DSi-enhanced)
+        run: python3 tests/check_rom_header.py MahjDS-ds.nds MahjDS.nds
       - name: Gather the files to download
         run: |
           mkdir -p MahjDS-download
-          cp MahjDS.nds FIRST_ROM_TEST.md MahjDS-download/
+          # Main ROM: DS-only (DraStic, RetroArch, DS / DS Lite flashcarts)
+          cp MahjDS-ds.nds MahjDS-download/MahjDS.nds
+          # DSi / 3DS (DSi-enhanced hybrid)
+          cp MahjDS.nds MahjDS-download/MahjDS-DSi.nds
+          cp FIRST_ROM_TEST.md MahjDS-download/
       - name: Upload the ROM (appears under "Artifacts" on the run page)
         uses: actions/upload-artifact@v6
         with:

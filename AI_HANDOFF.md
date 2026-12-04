@@ -1,4 +1,4 @@
-# AI handoff — Mahj DS (v21)
+# AI handoff — Mahj DS (v22)
 
 Read this first when continuing the project in a new session. Verify claims
 against the actual files; this note can lag the code.
@@ -17,7 +17,7 @@ against the actual files; this note can lag the code.
 - Repository: https://github.com/Nickydicky8/Mahj-DS (public; the user chose
   this and is fine with it). Do not add card scans or images back in.
 
-## 2. Status at v21
+## 2. Status at v22
 - Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
   optional second Charleston Left/Across/Right, blind passes on first Left and
   last Right, then optional courtesy pass; Jokers never passable; Flowers are
@@ -79,6 +79,12 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
 - Workflow `.github/workflows/build-nds.yml`: tests, sanitizers, BlocksDS build,
   artifact `MahjDS-ROM`. `BUILD_ON_GITHUB.md` embeds a copy; mismatches are notes.
 - `tests/stubs/nds.h` + `nds_stub.c` stand in for libnds on a PC (not the real API).
+- Two ROMs: `make` builds the NDS/DSi hybrid `MahjDS.nds`; `make ds-only` runs
+  ndstool with `-h 0x200` to make `MahjDS-ds.nds` (unit code 0). The workflow
+  ships the DS-only one as `MahjDS.nds` and the hybrid as `MahjDS-DSi.nds`.
+  Reason: RetroArch's melonDS DS core puts hybrid ROMs in DSi mode and then
+  demands a DSi NAND. `tests/check_rom_header.py` verifies the headers on GitHub.
+- Icon: `icon.png` (32x32, palette PNG, <=16 colours), `GAME_ICON` in Makefile.
 - Not yet verified by the user: whether the BlocksDS ROM boots in DraStic/melonDS.
 
 ## 7. Known simplifications and risks
@@ -92,8 +98,9 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
   should cache per-turn results on the 67 MHz ARM9.
 
 ## 8. Plan
-1. **First ROM (now):** v21 (BlocksDS) needs its first GitHub build and a
-   boot test in DraStic and melonDS (JIT off). Fix anything found.
+1. **First ROM (now):** v21 built on GitHub; RetroArch melonDS DS refused the
+   hybrid ROM (DSi NAND). v22 adds the DS-only ROM; needs a boot test in
+   RetroArch melonDS DS and DraStic. Fix anything found.
 2. **Full game loop:** scoring and payments (section 5), wall game, East
    rotation, running scores, end-of-hand summary and next-hand flow.
 3. **AI:** pick target hands by distance from the current tiles; use them for

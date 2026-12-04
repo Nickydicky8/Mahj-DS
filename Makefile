@@ -15,9 +15,28 @@ NAME		:= MahjDS
 GAME_TITLE	:= Mahj DS
 GAME_SUBTITLE	:= American Mah Jongg
 GAME_AUTHOR	:= 2026 card
+# 32x32, 16-colour pixel-art icon (project root)
+GAME_ICON	:= icon.png
 
 # Source code and headers
 SOURCEDIRS	:= source
 INCLUDEDIRS	:= source
 
 include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
+
+# ---------------------------------------------------------------------------
+# DS-only ROM. BlocksDS's default ROM is an NDS/DSi hybrid ("DSi-enhanced");
+# some emulators (RetroArch's melonDS DS core) then insist on DSi mode, which
+# needs a DSi NAND image. "-h 0x200" makes a plain NDS ROM, the format DraStic,
+# DS-mode emulators and DS/DS Lite flashcarts expect (BlocksDS legacy-support
+# guide). It reuses the ELF files built for $(ROM).
+# ---------------------------------------------------------------------------
+DS_ONLY_ROM	:= $(NAME)-ds.nds
+
+.PHONY: ds-only
+ds-only: $(ROM)
+	@echo "  NDSTOOL $(DS_ONLY_ROM) (DS-only: arm9=$(ELF) arm7=$(ARM7ELF))"
+	$(BLOCKSDS)/tools/ndstool/ndstool -c $(DS_ONLY_ROM) \
+		-7 $(ARM7ELF) -9 $(ELF) \
+		-b $(GAME_ICON) "$(GAME_TITLE);$(GAME_SUBTITLE);$(GAME_AUTHOR)" \
+		-h 0x200

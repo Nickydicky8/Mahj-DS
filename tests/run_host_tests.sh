@@ -36,6 +36,18 @@ makefile=open(os.path.join(root,"Makefile"),encoding="utf-8").read()
 assert "NAME\t\t:= MahjDS" in makefile
 assert "include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile" in makefile
 assert "NITROFSDIR" not in makefile
+# DS-only ROM target (plain NDS header) so DS-mode emulators never ask for a DSi NAND.
+assert "ds-only: $(ROM)" in makefile and "-h 0x200" in makefile
+assert "GAME_ICON\t:= icon.png" in makefile
+# Icon: 32x32 palette PNG with at most 16 colours (DS banner limit). Parsed
+# without Pillow because GitHub's runner does not have it.
+import struct
+png=open(os.path.join(root,"icon.png"),"rb").read()
+assert png[:8]==b"\x89PNG\r\n\x1a\n"
+w,h,depth,ctype=struct.unpack(">IIBB",png[16:26])
+assert (w,h)==(32,32) and ctype==3, (w,h,ctype)
+plte=png.index(b"PLTE"); plte_len=struct.unpack(">I",png[plte-4:plte])[0]
+assert plte_len<=16*3, plte_len
 main_c=open(os.path.join(root,"source","main.c"),encoding="utf-8").read()
 assert "pmMainLoop" not in main_c, "pmMainLoop is calico-only; BlocksDS uses a plain loop"
 assert "BG_PALETTE_SUB[0]" in main_c, "boot must colour both screens first"
@@ -60,7 +72,7 @@ if "```yaml\n" in guide:
               "BUILD_ON_GITHUB.md. The build still works; to update it, paste the guide's "
               "copy into the workflow file on GitHub.")
 assert os.path.isfile(os.path.join(root,"FIRST_ROM_TEST.md")), "workflow ships FIRST_ROM_TEST.md"
-print("PASS: build packaging (no NitroFS/scans, BlocksDS Makefile, GitHub workflow and guide copy) verified.")
+print("PASS: build packaging (BlocksDS Makefile, DS-only ROM target, 16-colour icon, workflow) verified.")
 PYCODE
 # Link the COMPLETE game (every source file, including main/input/render) against
 # host stand-ins for libnds, then run the real main loop with random input under

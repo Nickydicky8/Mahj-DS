@@ -1,5 +1,18 @@
 # Changelog
 
+## v22 — DS-only ROM and icon (2026-12-05)
+
+- RetroArch's melonDS DS core refused the v21 ROM ("DSi mode requires a NAND
+  image") because BlocksDS builds NDS/DSi hybrid ROMs by default. The build
+  now also makes a plain DS-only ROM (`ndstool -h 0x200`, per BlocksDS's
+  legacy-support guide) and ships it as the main `MahjDS.nds`, for DraStic,
+  RetroArch and DS/DS Lite. The hybrid is shipped as `MahjDS-DSi.nds` for
+  DSi/3DS.
+- New 32x32, 16-colour pixel-art icon (`icon.png`, a One Dot tile) and banner
+  title "Mahj DS / American Mah Jongg / 2026 card".
+- New `tests/check_rom_header.py`: GitHub checks that the main ROM is DS-only
+  and has a banner, and prints both ROMs' header details in the log.
+
 ## v21 — BlocksDS build: fixes white screens (2026-12-05)
 
 - The v20 ROM showed two white screens in melonDS. Cause: devkitPro's current

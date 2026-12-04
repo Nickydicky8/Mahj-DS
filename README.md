@@ -4,7 +4,7 @@ American Mah Jongg for the Nintendo DS, playable on DS / DS Lite hardware and
 Android emulators such as DraStic. You play South against three computer
 opponents using the 2026 card. Written in C with BlocksDS (libnds).
 
-**Current version: v21** — text prototype built with BlocksDS.
+**Current version: v22** — text prototype built with BlocksDS; DS-only and DSi ROMs.
 Final graphics will be retro pixel art.
 
 ## Status

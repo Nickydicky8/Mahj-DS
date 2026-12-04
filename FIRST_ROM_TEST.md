@@ -7,11 +7,15 @@ What matters now is whether the game boots and plays.
 
 Tick each item, and note anything odd. Screenshots help a lot.
 
+**Which file?** Use `MahjDS.nds` (DS-only) in DraStic, RetroArch and on a DS
+or DS Lite. `MahjDS-DSi.nds` is only for DSi / 3DS.
+
 **Boot**
 - [ ] Both screens turn coloured straight away (green top, blue bottom).
       Still white? In melonDS, turn off the JIT recompiler
       (Config > Emu settings > CPU) and use melonDS 1.0 or newer; then tell me
       which emulator and version you used.
+- [ ] The game's list entry shows the Mahj DS title and a One Dot tile icon.
 - [ ] Top screen shows `MAHJ DS - AMERICAN MAH JONGG` and the table.
 - [ ] Bottom (touch) screen shows `MAHJ DS - YOUR RACK` and 13 tiles in two rows.
 - [ ] Nothing flickers badly or freezes.
