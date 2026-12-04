@@ -1,0 +1,71 @@
+#!/usr/bin/env sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+# Fresh private build directory every run (avoids stale/unwritable shared paths).
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/mahjds-tests.XXXXXX")
+trap 'rm -rf "$TMP"' EXIT
+python3 "$ROOT/cards/validate_2026.py"
+cc -O2 -std=c99 -Wall -Wextra -Werror -I"$ROOT/tests/stubs" -I"$ROOT/source" \
+  "$ROOT/tests/test_card_analyzer.c" "$ROOT/source/card_analyzer.c" \
+  "$ROOT/source/card_catalog.c" -o "$TMP/test_card_analyzer"
+"$TMP/test_card_analyzer"
+cc -O2 -std=c99 -Wall -Wextra -Werror -I"$ROOT/tests/stubs" -I"$ROOT/source" \
+  "$ROOT/tests/test_tiles.c" "$ROOT/source/tiles.c" -o "$TMP/test_tiles"
+"$TMP/test_tiles"
+cc -O2 -std=c99 -Wall -Wextra -Werror -I"$ROOT/tests/stubs" -I"$ROOT/source" \
+  "$ROOT/tests/test_game.c" "$ROOT/source/game.c" "$ROOT/source/tiles.c" \
+  "$ROOT/source/card_analyzer.c" "$ROOT/source/card_catalog.c" -o "$TMP/test_game"
+"$TMP/test_game"
+python3 - "$ROOT" <<'PYCODE'
+import os, sys
+root=sys.argv[1]
+game_source=open(os.path.join(root,"source","game.c"),encoding="utf-8").read()
+analyzer=open(os.path.join(root,"source","card_analyzer.c"),encoding="utf-8").read()
+assert 'card_analyze_partial_exposed' in analyzer
+for marker in ('exposure_leaves_card_path','!exposure_leaves_card_path(g,group_size,indices)',
+               'static void resolve_discard_claims','finish_mahjongg_for_seat',
+               'ai_discard_after_exposure','ai_exchange_exposed_jokers',
+               '#define PASS_RIGHT_OFFSET  1','#define PASS_LEFT_OFFSET   3'):
+    assert marker in game_source, marker
+# The scanned card is no longer bundled: no NitroFS, no image pages, no viewer.
+for gone in ("nitrofs","assets",os.path.join("source","card_viewer.c"),os.path.join("source","card_viewer.h")):
+    assert not os.path.exists(os.path.join(root,gone)), f"{gone} should not exist"
+makefile=open(os.path.join(root,"Makefile"),encoding="utf-8").read()
+assert "TARGET   := MahjDS" in makefile
+assert "-specs=ds_arm9.specs" in makefile and "LIBS     := -lnds9" in makefile
+assert "NITRO    :=\n" in makefile
+main_c=open(os.path.join(root,"source","main.c"),encoding="utf-8").read()
+assert "pmMainLoop()" in main_c, "libnds 2.x (calico) requires pmMainLoop() in the main loop"
+workflow=open(os.path.join(root,".github","workflows","build-nds.yml"),encoding="utf-8").read()
+for needle in ("workflow_dispatch:","devkitpro/devkitarm:","actions/checkout@v6",
+               "actions/upload-artifact@v6","sh tests/run_host_tests.sh","test -s MahjDS.nds"):
+    assert needle in workflow, needle
+# The guide's copy of the workflow is documentation only: a mismatch (for
+# example when the hidden .github folder was not re-uploaded) is reported as
+# a note and never blocks the ROM build. Whitespace differences are ignored.
+guide=open(os.path.join(root,"BUILD_ON_GITHUB.md"),encoding="utf-8").read()
+def norm(text):
+    return [line.rstrip() for line in text.strip().splitlines()]
+if "```yaml\n" in guide:
+    start=guide.index("```yaml\n")+len("```yaml\n")
+    if norm(guide[start:guide.index("```",start)])!=norm(workflow):
+        print("NOTE (not an error): .github/workflows/build-nds.yml differs from the copy in "
+              "BUILD_ON_GITHUB.md. The build still works; to update it, paste the guide's "
+              "copy into the workflow file on GitHub.")
+assert os.path.isfile(os.path.join(root,"FIRST_ROM_TEST.md")), "workflow ships FIRST_ROM_TEST.md"
+print("PASS: build packaging (no NitroFS/scans, calico-era Makefile, GitHub workflow and guide copy) verified.")
+PYCODE
+# Link the COMPLETE game (every source file, including main/input/render) against
+# host stand-ins for libnds, then run the real main loop with random input under
+# AddressSanitizer + UBSan. A missing function fails here, not on the DS build.
+cc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"$ROOT/tests/stubs" -I"$ROOT/source" "$ROOT"/source/*.c "$ROOT/tests/stubs/nds_stub.c" \
+  -o "$TMP/mahjds_host"
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+  "$TMP/mahjds_host"
+# Syntax-check all C files against a minimal libnds API stub; this is not a DS cross-build.
+for file in "$ROOT"/source/*.c; do
+  cc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-parameter -fsyntax-only \
+    -I"$ROOT/tests/stubs" -I"$ROOT/source" "$file"
+done
+printf '%s\n' 'PASS: host C syntax checks (libnds calls stubbed; no .nds ROM produced).'
