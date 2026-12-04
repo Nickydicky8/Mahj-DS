@@ -54,4 +54,3 @@ jobs:
           path: MahjDS-download/
           if-no-files-found: error
           retention-days: 30
-```
