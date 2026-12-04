@@ -194,6 +194,16 @@ void game_new_hand(GameState *g, u32 seed) {
     set_status(g,"Charleston: select 3 tiles to pass RIGHT");
 }
 void game_select_tile(GameState *g,int index) { if(index>=0 && index<g->rack_count) g->selected=index; }
+/* D-pad cursor: LEFT/RIGHT move one tile, UP/DOWN move one row of seven.
+   The cursor stops at the ends of the rack instead of wrapping. */
+void game_move_selection(GameState *g,int delta) {
+    int n;
+    if(!g || g->rack_count<=0) { if(g) g->selected=0; return; }
+    n=g->selected+delta;
+    if(n<0) n=0;
+    if(n>=g->rack_count) n=g->rack_count-1;
+    g->selected=n;
+}
 void game_touch_tile(GameState *g,int index) {
     Tile t; if(index<0||index>=g->rack_count)return;
     if(!g->swap_pending){g->first_swap=index;g->swap_pending=1;g->selected=index;set_status(g,"Tile selected; touch another to swap");}

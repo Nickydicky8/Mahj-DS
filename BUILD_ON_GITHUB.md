@@ -14,18 +14,17 @@ follow the prompts. The free plan is enough.
 **2. Create a private repository** (a project folder on GitHub).
 1. Click the **+** in the top-right corner, then **New repository**.
 2. Repository name: `mahj-ds`.
-3. Choose **Private**. Keep it private: the hand list from your card is
-   copyrighted, so the project should not be public.
+3. Choose **Private** or **Public**; either works for building.
 4. Leave "Add a README file" **unchecked**.
 5. Click **Create repository**.
 
 **3. Upload the project files.**
-1. On your computer, unzip `MahjDS-v18.zip`. Open the `MahjDS-v18` folder.
+1. On your computer, unzip the newest `MahjDS-vNN.zip`. Open its `MahjDS-vNN` folder.
    Inside you'll see `Makefile`, `README.md`, and folders such as `source`,
    `cards` and `tests`.
 2. On your new (empty) repository page, click the link
    **uploading an existing file**.
-3. Select **everything inside** the `MahjDS-v18` folder (not the folder
+3. Select **everything inside** that folder (not the folder
    itself) and drag it into the browser window.
    - **Mac users:** the folder `.github` starts with a dot, so Finder hides it.
      Press **Cmd + Shift + .** (period) in Finder to show hidden files, then
@@ -135,7 +134,7 @@ jobs:
       - name: Compile with devkitPro (devkitARM + libnds)
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work "$DKP_IMAGE" \
-            sh -c 'arm-none-eabi-gcc --version | head -n 1 && make clean && make'
+            sh -c '"$DEVKITARM/bin/arm-none-eabi-gcc" --version | head -n 1; make clean && make'
       - name: Check that the ROM was produced
         run: |
           ls -l MahjDS.nds

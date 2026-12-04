@@ -46,6 +46,14 @@ assert guide[start:guide.index("```",start)]==workflow, "BUILD_ON_GITHUB.md work
 assert os.path.isfile(os.path.join(root,"FIRST_ROM_TEST.md")), "workflow ships FIRST_ROM_TEST.md"
 print("PASS: build packaging (no NitroFS/scans, calico-era Makefile, GitHub workflow and guide copy) verified.")
 PYCODE
+# Link the COMPLETE game (every source file, including main/input/render) against
+# host stand-ins for libnds, then run the real main loop with random input under
+# AddressSanitizer + UBSan. A missing function fails here, not on the DS build.
+cc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"$ROOT/tests/stubs" -I"$ROOT/source" "$ROOT"/source/*.c "$ROOT/tests/stubs/nds_stub.c" \
+  -o "$TMP/mahjds_host"
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+  "$TMP/mahjds_host"
 # Syntax-check all C files against a minimal libnds API stub; this is not a DS cross-build.
 for file in "$ROOT"/source/*.c; do
   cc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-parameter -fsyntax-only \

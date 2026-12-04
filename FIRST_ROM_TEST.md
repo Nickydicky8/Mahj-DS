@@ -1,4 +1,4 @@
-# Mahj DS v18 — first ROM test checklist
+# Mahj DS — first ROM test checklist
 
 This build is a text-only prototype: tiles show as short labels such as
 `5B` (5 Bam), `2C` (2 Crak), `9D` (9 Dot), `E` (East), `RD` / `GD` / `WD`

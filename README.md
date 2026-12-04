@@ -4,7 +4,7 @@ American Mah Jongg for the Nintendo DS, playable on DS / DS Lite hardware and
 Android emulators such as DraStic. You play South against three computer
 opponents using the 2026 card. Written in C with devkitPro (devkitARM + libnds).
 
-**Current version: v18** — first-ROM-ready text prototype.
+**Current version: v19** — text prototype; first DS build compiled, link fix applied.
 Final graphics will be retro pixel art.
 
 ## Status
@@ -17,8 +17,8 @@ Final graphics will be retro pixel art.
   verified Mah Jongg, against three basic AI players.
 - Not built yet: scoring and payments, stronger AI, pixel graphics, sound,
   save files. See `AI_HANDOFF.md` for the plan.
-- The ROM has not been compiled yet. Follow `BUILD_ON_GITHUB.md` for the
-  first build, then `FIRST_ROM_TEST.md`.
+- Built on GitHub (see `BUILD_ON_GITHUB.md`); test the ROM with
+  `FIRST_ROM_TEST.md`.
 
 ## Controls
 

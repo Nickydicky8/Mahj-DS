@@ -1,5 +1,19 @@
 # Changelog
 
+## v19 — first link fix (2026-12-04)
+
+- First real DS build (v18): all seven source files compiled with devkitARM
+  GCC 15.2.0; linking failed because `game_move_selection` (D-pad cursor on
+  the rack) was declared but never written. It is now implemented: Left/Right
+  move one tile, Up/Down one row of seven, stopping at the rack's ends.
+- New safety net: the host tests now link the complete game, including
+  `main.c`, `input.c` and `render.c`, against PC stand-ins for libnds
+  (`tests/stubs/nds_stub.c`) and run the real main loop for 60,000 frames of
+  random button presses and taps under AddressSanitizer + UBSan. Any missing
+  function now fails on the test job instead of the ROM job.
+- Workflow: the toolchain version line now calls the compiler by its full path
+  (the bare name is not on PATH in the devkitPro image; harmless before).
+
 ## v18 — first-ROM-ready (2026-12-04)
 
 Card data (checked against the user's card photos and the League 2026 card listing)

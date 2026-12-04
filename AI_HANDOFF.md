@@ -1,4 +1,4 @@
-# AI handoff — Mahj DS (v18)
+# AI handoff — Mahj DS (v19)
 
 Read this first when continuing the project in a new session. Verify claims
 against the actual files; this note can lag the code.
@@ -14,10 +14,10 @@ against the actual files; this note can lag the code.
 - Builds happen in the browser via GitHub Actions; the user installs nothing.
   The user is new to GitHub: give exact click-by-click steps and list exactly
   which files changed in each new version.
-- Keep the repository private: the card's hand list is copyrighted. Do not
-  add card scans or images back into the project.
+- Repository: https://github.com/Nickydicky8/Mahj-DS (public; the user chose
+  this and is fine with it). Do not add card scans or images back in.
 
-## 2. Status at v18
+## 2. Status at v19
 - Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
   optional second Charleston Left/Across/Right, blind passes on first Left and
   last Right, then optional courtesy pass; Jokers never passable; Flowers are
@@ -28,7 +28,12 @@ against the actual files; this note can lag the code.
 - Card: all 55 rows / 73 alternatives enabled, 1,589 concrete patterns.
 - Display: two text consoles (table on top, rack on the touch screen).
 - Tests: `sh tests/run_host_tests.sh` and `sh tests/run_sanitizers.sh` pass.
-- NOT yet done: first real devkitARM build, any emulator or hardware test.
+  The host suite links the WHOLE game (incl. main/input/render) against
+  `tests/stubs/nds_stub.c` and runs the real main loop for 60,000 frames of
+  random input under ASan/UBSan.
+- First real build (v18, devkitARM GCC 15.2.0, image 20260221): every source
+  file compiled; the link failed only on the missing `game_move_selection`,
+  implemented in v19. Not yet run in an emulator or on hardware.
 
 ## 3. Conventions
 - Seats East=0, South=1 (human), West=2, North=3. Play moves to each player's
@@ -68,7 +73,9 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
 - libnds calls in use: videoSetMode(Sub), vramSetBankA/C, consoleInit (7th arg
   is mainDisplay), consoleSelect, consoleClear, iprintf, scanKeys, keysDown,
   keysHeld, touchRead, swiWaitForVBlank, pmMainLoop, time().
-- `tests/stubs/nds.h` only syntax-checks against these; it is not the real API.
+- `tests/stubs/nds.h` + `nds_stub.c` stand in for these on a PC; they are not
+  the real API. The devkitARM image does not put arm-none-eabi-gcc on PATH;
+  use `$DEVKITARM/bin/...` (make itself works through ds_rules).
 
 ## 7. Known simplifications and risks
 - AI picks tiles by simple scoring; it is not strategic.
@@ -81,8 +88,8 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
   should cache per-turn results on the 67 MHz ARM9.
 
 ## 8. Plan
-1. **First ROM (now):** user runs the GitHub build. Fix any compile/link
-   errors from the log, then the user runs `FIRST_ROM_TEST.md` in DraStic.
+1. **First ROM (now):** v19 should link. User runs `FIRST_ROM_TEST.md` in
+   DraStic and reports; fix anything found.
 2. **Full game loop:** scoring and payments (section 5), wall game, East
    rotation, running scores, end-of-hand summary and next-hand flow.
 3. **AI:** pick target hands by distance from the current tiles; use them for
