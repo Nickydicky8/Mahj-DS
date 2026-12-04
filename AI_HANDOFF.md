@@ -1,4 +1,4 @@
-# AI handoff — Mahj DS (v19)
+# AI handoff — Mahj DS (v20)
 
 Read this first when continuing the project in a new session. Verify claims
 against the actual files; this note can lag the code.
@@ -17,7 +17,7 @@ against the actual files; this note can lag the code.
 - Repository: https://github.com/Nickydicky8/Mahj-DS (public; the user chose
   this and is fine with it). Do not add card scans or images back in.
 
-## 2. Status at v19
+## 2. Status at v20
 - Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
   optional second Charleston Left/Across/Right, blind passes on first Left and
   last Right, then optional courtesy pass; Jokers never passable; Flowers are
@@ -103,7 +103,10 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
    real-hardware testing (flashcart, TWiLight Menu++).
 
 ## 9. Engineering rules
-- Make each version a new folder/zip (v19, v20 ...); never overwrite the last.
+- Make each version a new folder/zip (v20, v21 ...); never overwrite the last.
+- The user uploads through the GitHub website; on a Mac the hidden `.github`
+  folder is easily skipped. Never let a docs or workflow-copy check fail the
+  build, and prefer changes that only touch visible folders.
 - Run both test scripts before packaging; test a clean extraction of the zip.
 - Keep inventory conservation (all 152 tiles) true after every transition.
 - Never claim the ROM builds or runs until the user reports it.

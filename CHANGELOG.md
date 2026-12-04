@@ -1,5 +1,12 @@
 # Changelog
 
+## v20 — non-blocking docs check (2026-12-04)
+
+- The check that compares `BUILD_ON_GITHUB.md`'s copy of the workflow with
+  `.github/workflows/build-nds.yml` is now a note, not a failure, and ignores
+  whitespace. In v19 it stopped the build when the hidden `.github` folder was
+  not re-uploaded. Only `tests/run_host_tests.sh` changed.
+
 ## v19 — first link fix (2026-12-04)
 
 - First real DS build (v18): all seven source files compiled with devkitARM
