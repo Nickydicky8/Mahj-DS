@@ -1,0 +1,44 @@
+# Changelog
+
+## v18 — first-ROM-ready (2026-12-04)
+
+Card data (checked against the user's card photos and the League 2026 card listing)
+- Fixed five Winds-Dragons hands that v15–v17 had miscounted and disabled:
+  `NNNN EEE WWW SSSS` / `NNN EEEE WWWW SSS`, `EEE 2222 2222 WWW`,
+  `FF EEEE WWWW DD DD`, `NN EEE 2026 WWW SS`. All are 14 tiles.
+- 13579 row 4 (`11 3579 1111 1111`): the pair may be any odd number and the
+  other four odd numbers are the singles; kongs match the pair (user-confirmed).
+- Winds-Dragons row 2 (`1234 DDD DDD DDDD`): the kong is the dragon matching
+  the run's suit; the pungs are the other two dragons (user-confirmed).
+- All 55 rows and 73 alternatives are now playable (1,589 combinations).
+  The generator now refuses any alternative that is not 14 tiles.
+- New `tools/build_pattern_audit.py` regenerates the audit document from data.
+
+Rules engine
+- Charleston directions corrected: play moves to each player's right, so a
+  Right pass goes to the next seat in turn (South → West) and Left to the
+  previous seat (South → East). v17 had them reversed.
+- Courtesy pass moved to after the optional second Charleston, per the card.
+
+Nintendo DS build
+- Removed the scanned card viewer, its 115 NitroFS pages and all card images
+  (31 MB → under 1 MB). The card is shown as a typed list; the pixel-art
+  card display comes with the graphics milestone. No NitroFS or libfat needed.
+- Makefile aligned with devkitPro's current nds-examples template
+  (calico / libnds 2.x). ROM renamed `MahjDS.nds`, title "Mahj DS".
+- Fixed swapped screens: `consoleInit`'s 7th argument is `mainDisplay`, so the
+  table now shows on the top screen and the rack on the touch screen.
+- Replaced `consoleSetCursor` (not guaranteed in devkitPro libnds) with the
+  standard cursor escape; aligned rack touch zones with the drawn tiles.
+- Deals are now seeded from the DS clock instead of a fixed number.
+
+Build and tests
+- New GitHub workflow: host tests, sanitizer run, then the devkitPro Docker
+  build; uploads `MahjDS.nds` plus `FIRST_ROM_TEST.md`. Uses action and image
+  versions confirmed to exist (checkout@v6, upload-artifact@v6,
+  devkitpro/devkitarm:20260221).
+- `tests/run_sanitizers.sh` runs the full game and analyzer suites under
+  AddressSanitizer + UBSan (previously only a subset).
+- Beginner guide `BUILD_ON_GITHUB.md` and checklist `FIRST_ROM_TEST.md`.
+
+Earlier versions: see `docs/history/`.

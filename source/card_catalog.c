@@ -1,0 +1,67 @@
+#include "card_catalog.h"
+#include <stddef.h>
+
+static const CardCatalogEntry g_card_entries[CARD_CATALOG_COUNT] = {
+    {"2026-01", "2026", "222 000 2222 6666", NULL, "Any 2 suits", 25, 0, 1},
+    {"2026-02", "2026", "2026 DDD 2222 DDD", NULL, "Any 2 suits with matching dragons; Kong 2 or 6", 25, 0, 1},
+    {"2026-03", "2026", "FFF 2026 222 6666", NULL, "Any 3 suits", 25, 0, 1},
+    {"2026-04", "2026", "22 00 222 666 NEWS", NULL, "Any 2 suits", 30, 0, 0},
+    {"2026-05", "2468", "222 444 6666 8888", "Two-suit alternative: 222 444 in one suit; 6666 8888 in a distinct suit", "Any 1 or 2 suits", 25, 0, 1},
+    {"2026-06", "2468", "FF 2222 44 66 8888", NULL, "Any 2 suits", 30, 0, 0},
+    {"2026-07", "2468", "EE 22 444 666 88 WW", NULL, "Any 1 suit; East and West only", 30, 0, 0},
+    {"2026-08", "2468", "2222 DDD 8888 DDD", NULL, "Any 2 suits with matching dragons; these numbers only", 25, 0, 0},
+    {"2026-09", "2468", "FFF 22 44 666 8888", NULL, "Any 1 suit", 25, 0, 0},
+    {"2026-10", "2468", "2468 2222 D 2222 D", NULL, "Any 3 suits; like kongs 2, 4, 6 or 8 with matching dragon", 25, 0, 0},
+    {"2026-11", "2468", "FFF 2468 FFF 2222", NULL, "Any 2 suits; kong 2, 4, 6 or 8", 30, 0, 0},
+    {"2026-12", "2468", "FF 246 888 246 888", NULL, "Any 2 suits", 30, 1, 0},
+    {"2026-13", "Any Like Numbers", "1111 FFFFFF 1111", NULL, "Any 2 suits", 30, 0, 1},
+    {"2026-14", "Any Like Numbers", "1111 D 111 D 1111 D", NULL, "Any 3 suits with matching dragon", 25, 0, 1},
+    {"2026-15", "Any Like Numbers", "FF 1111 11 1111 DD", NULL, "Any 3 suits with any dragon", 25, 0, 0},
+    {"2026-16", "Quints", "11111 1111 11111", NULL, "Any 3 suits; any like numbers", 40, 0, 0},
+    {"2026-17", "Quints", "FF 11111 22 33333", NULL, "Any 1 suit; any 3 consecutive numbers", 45, 0, 0},
+    {"2026-18", "Quints", "11111 44444 DDDD", NULL, "Any 2 numbers in any 1 suit with opposite dragon", 40, 0, 0},
+    {"2026-19", "Consecutive Run", "11 222 33 444 5555", "55 666 77 888 9999", "Any 1 suit; these numbers only", 25, 0, 0},
+    {"2026-20", "Consecutive Run", "FFF 1111 234 5555", "FFF 1111 234 5555", "Any 1 or 2 suits; any 5 consecutive numbers", 25, 0, 0},
+    {"2026-21", "Consecutive Run", "11 22 111 222 3333", NULL, "Any 3 suits; any 3 consecutive numbers", 25, 0, 0},
+    {"2026-22", "Consecutive Run", "111 222 3333 4444", "111 222 3333 4444", "Any 1 or 2 suits; any 4 consecutive numbers", 25, 0, 0},
+    {"2026-23", "Consecutive Run", "FFF 11 22 333 DDDD", "FFF1122333DDDD", "1 or 2 suits; any run; dragons match middle number", 25, 0, 0},
+    {"2026-24", "Consecutive Run", "1111 FFFFFF 2222", NULL, "Any 1 suit; any 2 consecutive numbers", 30, 0, 0},
+    {"2026-25", "Consecutive Run", "FF 1111 2222 3333", "FF 1111 2222 3333", "Any 1 or 3 suits; any 3 consecutive numbers", 25, 0, 0},
+    {"2026-26", "Consecutive Run", "1 22 333 1 22 333 44", NULL, "Any 3 suits; any 4 consecutive numbers", 35, 1, 0},
+    {"2026-27", "13579", "11 333 55 777 9999", "11 333 55 777 9999", "Any 1 or 3 suits", 25, 0, 0},
+    {"2026-28", "13579", "111 333 3333 5555", "555 777 7777 9999", "Any 2 suits", 25, 0, 0},
+    {"2026-29", "13579", "NN 1111 33 5555 SS", "NN 5555 77 9999 SS", "Any 1 suit; North and South only", 30, 0, 0},
+    {"2026-30", "13579", "11 3579 1111 1111", NULL, "Any 3 suits; pair any odd number; kongs match pair", 25, 0, 1},
+    {"2026-31", "13579", "FFF 11 33 555 DDDD", "FFF 55 77 999 DDDD", "Any 1 suit with matching dragon", 25, 0, 0},
+    {"2026-32", "13579", "11 33 111 333 5555", "55 77 555 777 9999", "Any 3 suits", 25, 0, 0},
+    {"2026-33", "13579", "1111 33 55 77 9999", "1111 33 55 77 9999", "Any 1 or 2 suits", 30, 0, 0},
+    {"2026-34", "13579", "FF 11 33 55 111 111", "FF 55 77 99 555 555", "Any 3 suits; these numbers only", 35, 1, 0},
+    {"2026-35", "13579", "FF 135 777 999 DDD", NULL, "Any 1 suit with opposite dragon", 30, 1, 0},
+    {"2026-36", "Winds-Dragons", "NNNN EEE WWW SSSS", "NNN EEEE WWWW SSS", "Winds only", 25, 0, 1},
+    {"2026-37", "Winds-Dragons", "1234 DDD DDD DDDD", NULL, "Any 4 consecutive numbers in any 1 suit; any 3 dragons (kong matches the run suit)", 25, 0, 1},
+    {"2026-38", "Winds-Dragons", "NNN 1111 1111 SSS", NULL, "Any like odd numbers in any 2 suits", 25, 0, 0},
+    {"2026-39", "Winds-Dragons", "EEE 2222 2222 WWW", NULL, "Any like even numbers in any 2 suits", 25, 0, 1},
+    {"2026-40", "Winds-Dragons", "FFF NNNN FFF DDDD", NULL, "Any wind; any dragon", 25, 0, 0},
+    {"2026-41", "Winds-Dragons", "1 N 2 EE 3 WWW 4 SSSS", NULL, "Any 1 suit; these numbers only", 25, 0, 0},
+    {"2026-42", "Winds-Dragons", "FF NNNN SSSS DD DD", "FF EEEE WWWW DD DD", "Any 2 dragons", 25, 0, 1},
+    {"2026-43", "Winds-Dragons", "NN EEE 2026 WWW SS", NULL, "2026; any 1 suit", 30, 1, 1},
+    {"2026-44", "369", "333 666 6666 9999", "333 666 6666 9999", "Any 2 or 3 suits", 25, 0, 0},
+    {"2026-45", "369", "33 66 333 666 9999", NULL, "Any 3 suits", 25, 0, 0},
+    {"2026-46", "369", "FFF 33 666 99 DDDD", "FFF 33 666 99 DDDD", "One suit with matching or opposite Dragon", 25, 0, 1},
+    {"2026-47", "369", "33 66 666 999 NEWS", NULL, "Any 2 suits", 30, 0, 0},
+    {"2026-48", "369", "FF 3369 3333 3333", NULL, "Any 3 suits; pair 3, 6 or 9; kongs match pair", 25, 0, 0},
+    {"2026-49", "369", "FF 333 666 999 369", NULL, "Any 2 suits", 30, 1, 0},
+    {"2026-50", "Singles and Pairs", "NN EE WW SS 1D 1D 1D", NULL, "Any 3 suits; any like number with matching dragon", 50, 1, 0},
+    {"2026-51", "Singles and Pairs", "2 4 66 88 2 4 66 88 88", NULL, "Any 3 suits; these numbers only", 50, 1, 0},
+    {"2026-52", "Singles and Pairs", "FF 3369 3669 3699", NULL, "Any 3 suits", 50, 1, 0},
+    {"2026-53", "Singles and Pairs", "11 22 33 44 55 66 77", NULL, "Any 1 suit; any 7 consecutive numbers", 50, 1, 0},
+    {"2026-54", "Singles and Pairs", "11 357 99 11 357 99", NULL, "Any 2 suits", 50, 1, 0},
+    {"2026-55", "Singles and Pairs", "FF 2026 2026 2026", NULL, "Any 3 suits", 75, 1, 0},
+};
+
+const CardCatalogEntry *card_catalog_get(int index) {
+    if (index < 0 || index >= CARD_CATALOG_COUNT) return 0;
+    return &g_card_entries[index];
+}
+
+int card_catalog_count(void) { return CARD_CATALOG_COUNT; }

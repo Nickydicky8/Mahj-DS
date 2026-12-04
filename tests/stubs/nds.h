@@ -1,0 +1,42 @@
+#ifndef TEST_NDS_STUB_H
+#define TEST_NDS_STUB_H
+#include <stdint.h>
+typedef uint8_t u8;
+typedef uint16_t u16;
+typedef uint32_t u32;
+typedef struct { int dummy; } PrintConsole;
+typedef struct { int px, py; } touchPosition;
+#define MODE_0_2D 0
+#define VRAM_A_MAIN_BG 0
+#define VRAM_C_SUB_BG 1
+#define BgType_Text4bpp 0
+#define BgSize_T_256x256 0
+#define KEY_A (1u<<0)
+#define KEY_B (1u<<1)
+#define KEY_X (1u<<2)
+#define KEY_Y (1u<<3)
+#define KEY_L (1u<<4)
+#define KEY_R (1u<<5)
+#define KEY_LEFT (1u<<6)
+#define KEY_RIGHT (1u<<7)
+#define KEY_UP (1u<<8)
+#define KEY_DOWN (1u<<9)
+#define KEY_START (1u<<10)
+#define KEY_SELECT (1u<<12)
+#define KEY_TOUCH (1u<<11)
+void videoSetMode(int mode);
+void videoSetModeSub(int mode);
+void vramSetBankA(int bank);
+void vramSetBankC(int bank);
+/* Real libnds: consoleInit(console, layer, type, size, mapBase, tileBase, bool mainDisplay, bool loadGraphics). */
+void consoleInit(PrintConsole *c, int layer, int type, int size, int mapBase, int tileBase, int mainDisplay, int loadGraphics);
+void consoleSelect(PrintConsole *c);
+void consoleClear(void);
+int iprintf(const char *fmt, ...);
+void scanKeys(void);
+u32 keysDown(void);
+u32 keysHeld(void);
+void touchRead(touchPosition *t);
+void swiWaitForVBlank(void);
+int pmMainLoop(void);
+#endif

@@ -1,0 +1,5692 @@
+{
+  "schema_version": 2,
+  "card_id": "nmjl-2026-user-supplied",
+  "display_name": "2026 NMJL Card",
+  "year": 2026,
+  "source": "User-provided 2026 card photographs (2026-12-03); Winds-Dragons counts re-measured 2026-12-04 and confirmed against the League 2026 card listing. Scans are no longer bundled.",
+  "notation_legend": {
+    "F": "Flower",
+    "N": "North wind",
+    "E": "East wind",
+    "W": "West wind",
+    "S": "South wind",
+    "D": "Dragon (the printed D group follows matching/opposite dragon condition)",
+    "0": "White Dragon used as zero; may be used with any suit",
+    "suit_color_semantics": "Printed colors identify relative suit groups within a pattern. They are not fixed Bams/Craks/Dots labels. Where a row says Any N Suits, the pattern may be assigned to any N distinct actual numbered suits that satisfy the printed relationships.",
+    "relative_suit_groups": "Groups printed in the same color share an actual suit; differently colored numbered groups represent different suits where the pattern uses them as separate groups. White Dragon zero is a special tile and does not count as a numbered suit."
+  },
+  "tile_set": "152 tiles: 3 numbered suits x 1-9 x 4, winds x 4, dragons x 4, 8 flowers, 8 jokers",
+  "hands": [
+    {
+      "id": "2026-01",
+      "category": "2026",
+      "notation": "222 000 2222 6666",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 2 suits",
+      "transcription_status": "user_verified",
+      "segments": [
+        {
+          "notation": "222",
+          "tile_type": "numbered",
+          "printed_color": "green",
+          "relative_suit_group": "A",
+          "quantity": 3,
+          "number": 2
+        },
+        {
+          "notation": "000",
+          "tile_type": "white_dragon_zero",
+          "printed_color": "black",
+          "relative_suit_group": null,
+          "quantity": 3,
+          "number": 0
+        },
+        {
+          "notation": "2222",
+          "tile_type": "numbered",
+          "printed_color": "red",
+          "relative_suit_group": "B",
+          "quantity": 4,
+          "number": 2
+        },
+        {
+          "notation": "6666",
+          "tile_type": "numbered",
+          "printed_color": "red",
+          "relative_suit_group": "B",
+          "quantity": 4,
+          "number": 6
+        }
+      ],
+      "suit_constraint": {
+        "type": "exact_distinct_suits",
+        "count": 2,
+        "applies_to": "numbered_segments",
+        "allowed_actual_suits": [
+          "bams",
+          "craks",
+          "dots"
+        ],
+        "fixed_named_suits": false
+      },
+      "dragon_constraint": {
+        "white_dragon_zero_count": 3,
+        "zero_can_be_used_with_any_suit": true
+      },
+      "matcher_enabled": true,
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "zero",
+              "value": "white",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-02",
+      "category": "2026",
+      "notation": "2026 DDD 2222 DDD",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 2 suits with matching dragons; Kong 2 or 6",
+      "transcription_status": "user_verified",
+      "matcher_enabled": true,
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "2026 DDD 2222 DDD",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "zero",
+              "value": "white",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "A"
+              },
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "B"
+              },
+              "count": 3,
+              "joker_slots": 3
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "2026 DDD 6666 DDD",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "zero",
+              "value": "white",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "A"
+              },
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "B"
+              },
+              "count": 3,
+              "joker_slots": 3
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-03",
+      "category": "2026",
+      "notation": "FFF 2026 222 6666",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 3 suits",
+      "transcription_status": "user_verified",
+      "matcher_enabled": true,
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "zero",
+              "value": "white",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-04",
+      "category": "2026",
+      "notation": "22 00 222 666 NEWS",
+      "alternatives": [],
+      "value": 30,
+      "exposure": "exposed",
+      "printed_rule": "Any 2 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "zero",
+              "value": "white",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "wind",
+              "value": 4,
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 1,
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 3,
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 2,
+              "count": 1,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-05",
+      "category": "2468",
+      "notation": "222 444 6666 8888",
+      "alternatives": [
+        "Two-suit alternative: 222 444 in one suit; 6666 8888 in a distinct suit"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 or 2 suits",
+      "transcription_status": "user_verified",
+      "matcher_enabled": true,
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "222 444 6666 8888",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "222 444 6666 8888",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-06",
+      "category": "2468",
+      "notation": "FF 2222 44 66 8888",
+      "alternatives": [],
+      "value": 30,
+      "exposure": "exposed",
+      "printed_rule": "Any 2 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-07",
+      "category": "2468",
+      "notation": "EE 22 444 666 88 WW",
+      "alternatives": [],
+      "value": 30,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 suit; East and West only",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "wind",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 3,
+              "count": 2,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-08",
+      "category": "2468",
+      "notation": "2222 DDD 8888 DDD",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 2 suits with matching dragons; these numbers only",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "A"
+              },
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "B"
+              },
+              "count": 3,
+              "joker_slots": 3
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-09",
+      "category": "2468",
+      "notation": "FFF 22 44 666 8888",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 suit",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-10",
+      "category": "2468",
+      "notation": "2468 2222 D 2222 D",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 3 suits; like kongs 2, 4, 6 or 8 with matching dragon",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "B"
+              },
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "C"
+              },
+              "count": 1,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {
+            "n": [
+              2,
+              4,
+              6,
+              8
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-11",
+      "category": "2468",
+      "notation": "FFF 2468 FFF 2222",
+      "alternatives": [],
+      "value": 30,
+      "exposure": "exposed",
+      "printed_rule": "Any 2 suits; kong 2, 4, 6 or 8",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {
+            "n": [
+              2,
+              4,
+              6,
+              8
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-12",
+      "category": "2468",
+      "notation": "FF 246 888 246 888",
+      "alternatives": [],
+      "value": 30,
+      "exposure": "concealed",
+      "printed_rule": "Any 2 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-13",
+      "category": "Any Like Numbers",
+      "notation": "1111 FFFFFF 1111",
+      "alternatives": [],
+      "value": 30,
+      "exposure": "exposed",
+      "printed_rule": "Any 2 suits",
+      "transcription_status": "user_verified",
+      "matcher_enabled": true,
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 6,
+              "joker_slots": 6
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {
+            "n": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-14",
+      "category": "Any Like Numbers",
+      "notation": "1111 D 111 D 1111 D",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 3 suits with matching dragon",
+      "transcription_status": "user_verified",
+      "matcher_enabled": true,
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "A"
+              },
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "B"
+              },
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "C"
+              },
+              "count": 1,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {
+            "n": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-15",
+      "category": "Any Like Numbers",
+      "notation": "FF 1111 11 1111 DD",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 3 suits with any dragon",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "any"
+              },
+              "count": 2,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {
+            "n": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-16",
+      "category": "Quints",
+      "notation": "11111 1111 11111",
+      "alternatives": [],
+      "value": 40,
+      "exposure": "exposed",
+      "printed_rule": "Any 3 suits; any like numbers",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "A",
+              "count": 5,
+              "joker_slots": 5
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "C",
+              "count": 5,
+              "joker_slots": 5
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {
+            "n": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-17",
+      "category": "Quints",
+      "notation": "FF 11111 22 33333",
+      "alternatives": [],
+      "value": 45,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 suit; any 3 consecutive numbers",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 5,
+              "joker_slots": 5
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "A",
+              "count": 5,
+              "joker_slots": 5
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-18",
+      "category": "Quints",
+      "notation": "11111 44444 DDDD",
+      "alternatives": [],
+      "value": 40,
+      "exposure": "exposed",
+      "printed_rule": "Any 2 numbers in any 1 suit with opposite dragon",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "A",
+              "count": 5,
+              "joker_slots": 5
+            },
+            {
+              "kind": "number",
+              "value": "m",
+              "suit_group": "A",
+              "count": 5,
+              "joker_slots": 5
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "opposite",
+                "suit_group": "A"
+              },
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {
+            "n": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "m": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ]
+          },
+          "distinct_variables": [
+            [
+              "n",
+              "m"
+            ]
+          ],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-19",
+      "category": "Consecutive Run",
+      "notation": "11 222 33 444 5555",
+      "alternatives": [
+        "55 666 77 888 9999"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 suit; these numbers only",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "11 222 33 444 5555",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "55 666 77 888 9999",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-20",
+      "category": "Consecutive Run",
+      "notation": "FFF 1111 234 5555",
+      "alternatives": [
+        "FFF 1111 234 5555"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 or 2 suits; any 5 consecutive numbers",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "FFF 1111 234 5555",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+3",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+4",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "FFF 1111 234 5555",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+3",
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+4",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-21",
+      "category": "Consecutive Run",
+      "notation": "11 22 111 222 3333",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 3 suits; any 3 consecutive numbers",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-22",
+      "category": "Consecutive Run",
+      "notation": "111 222 3333 4444",
+      "alternatives": [
+        "111 222 3333 4444"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 or 2 suits; any 4 consecutive numbers",
+      "transcription_status": "scan_encoded_2026",
+      "scan_note": "Both printed alternatives have the same number notation; printed color grouping differentiates the suit arrangement.",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "111 222 3333 4444",
+          "groups": [
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "start+3",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "111 222 3333 4444",
+          "groups": [
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "start+3",
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-23",
+      "category": "Consecutive Run",
+      "notation": "FFF 11 22 333 DDDD",
+      "alternatives": [
+        "FFF1122333DDDD"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "1 or 2 suits; any run; dragons match middle number",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "FFF 11 22 333 DDDD",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "A"
+              },
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "FFF 11 22 333 DDDD",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "B"
+              },
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-24",
+      "category": "Consecutive Run",
+      "notation": "1111 FFFFFF 2222",
+      "alternatives": [],
+      "value": 30,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 suit; any 2 consecutive numbers",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 6,
+              "joker_slots": 6
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-25",
+      "category": "Consecutive Run",
+      "notation": "FF 1111 2222 3333",
+      "alternatives": [
+        "FF 1111 2222 3333"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 or 3 suits; any 3 consecutive numbers",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "FF 1111 2222 3333",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "FF 1111 2222 3333",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-26",
+      "category": "Consecutive Run",
+      "notation": "1 22 333 1 22 333 44",
+      "alternatives": [],
+      "value": 35,
+      "exposure": "concealed",
+      "printed_rule": "Any 3 suits; any 4 consecutive numbers",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "start+3",
+              "suit_group": "C",
+              "count": 2,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-27",
+      "category": "13579",
+      "notation": "11 333 55 777 9999",
+      "alternatives": [
+        "11 333 55 777 9999"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 or 3 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "11 333 55 777 9999",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "11 333 55 777 9999",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-28",
+      "category": "13579",
+      "notation": "111 333 3333 5555",
+      "alternatives": [
+        "555 777 7777 9999"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 2 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "111 333 3333 5555",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "555 777 7777 9999",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-29",
+      "category": "13579",
+      "notation": "NN 1111 33 5555 SS",
+      "alternatives": [
+        "NN 5555 77 9999 SS"
+      ],
+      "value": 30,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 suit; North and South only",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "NN 1111 33 5555 SS",
+          "groups": [
+            {
+              "kind": "wind",
+              "value": 4,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "wind",
+              "value": 2,
+              "count": 2,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "NN 5555 77 9999 SS",
+          "groups": [
+            {
+              "kind": "wind",
+              "value": 4,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "wind",
+              "value": 2,
+              "count": 2,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-30",
+      "category": "13579",
+      "notation": "11 3579 1111 1111",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 3 suits; pair any odd number; kongs match pair",
+      "transcription_status": "user_verified",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "o1",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "o2",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "o3",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "o4",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {
+            "n": [
+              1,
+              3,
+              5,
+              7,
+              9
+            ],
+            "o1": [
+              1,
+              3,
+              5,
+              7,
+              9
+            ],
+            "o2": [
+              1,
+              3,
+              5,
+              7,
+              9
+            ],
+            "o3": [
+              1,
+              3,
+              5,
+              7,
+              9
+            ],
+            "o4": [
+              1,
+              3,
+              5,
+              7,
+              9
+            ]
+          },
+          "distinct_variables": [
+            [
+              "n",
+              "o1"
+            ],
+            [
+              "n",
+              "o2"
+            ],
+            [
+              "n",
+              "o3"
+            ],
+            [
+              "n",
+              "o4"
+            ]
+          ],
+          "ordered_variables": [
+            [
+              "o1",
+              "o2"
+            ],
+            [
+              "o2",
+              "o3"
+            ],
+            [
+              "o3",
+              "o4"
+            ]
+          ],
+          "note": "Pair any odd number; the other four odd numbers are singles in the same suit; both kongs match the pair.",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-31",
+      "category": "13579",
+      "notation": "FFF 11 33 555 DDDD",
+      "alternatives": [
+        "FFF 55 77 999 DDDD"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 suit with matching dragon",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "FFF 11 33 555 DDDD",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "A"
+              },
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "FFF 55 77 999 DDDD",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "A"
+              },
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-32",
+      "category": "13579",
+      "notation": "11 33 111 333 5555",
+      "alternatives": [
+        "55 77 555 777 9999"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 3 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "11 33 111 333 5555",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "55 77 555 777 9999",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-33",
+      "category": "13579",
+      "notation": "1111 33 55 77 9999",
+      "alternatives": [
+        "1111 33 55 77 9999"
+      ],
+      "value": 30,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 or 2 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "1111 33 55 77 9999",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "1111 33 55 77 9999",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-34",
+      "category": "13579",
+      "notation": "FF 11 33 55 111 111",
+      "alternatives": [
+        "FF 55 77 99 555 555"
+      ],
+      "value": 35,
+      "exposure": "concealed",
+      "printed_rule": "Any 3 suits; these numbers only",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "FF 11 33 55 111 111",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "C",
+              "count": 3,
+              "joker_slots": 3
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "FF 55 77 99 555 555",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "C",
+              "count": 3,
+              "joker_slots": 3
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-35",
+      "category": "13579",
+      "notation": "FF 135 777 999 DDD",
+      "alternatives": [],
+      "value": 30,
+      "exposure": "concealed",
+      "printed_rule": "Any 1 suit with opposite dragon",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "opposite",
+                "suit_group": "A"
+              },
+              "count": 3,
+              "joker_slots": 3
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-36",
+      "category": "Winds-Dragons",
+      "notation": "NNNN EEE WWW SSSS",
+      "alternatives": [
+        "NNN EEEE WWWW SSS"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Winds only",
+      "transcription_status": "user_verified",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "NNNN EEE WWW SSSS",
+          "groups": [
+            {
+              "kind": "wind",
+              "value": 4,
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "wind",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "wind",
+              "value": 3,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "wind",
+              "value": 2,
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [],
+          "suit_mode": {
+            "min_distinct": 0,
+            "max_distinct": 0
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "NNN EEEE WWWW SSS",
+          "groups": [
+            {
+              "kind": "wind",
+              "value": 4,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "wind",
+              "value": 1,
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "wind",
+              "value": 3,
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "wind",
+              "value": 2,
+              "count": 3,
+              "joker_slots": 3
+            }
+          ],
+          "suit_groups": [],
+          "suit_mode": {
+            "min_distinct": 0,
+            "max_distinct": 0
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-37",
+      "category": "Winds-Dragons",
+      "notation": "1234 DDD DDD DDDD",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 4 consecutive numbers in any 1 suit; any 3 dragons (kong matches the run suit)",
+      "transcription_status": "user_verified",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+3",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "B"
+              },
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "C"
+              },
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "A"
+              },
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "Kong of the dragon matching the run suit; pungs of the other two dragons.",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-38",
+      "category": "Winds-Dragons",
+      "notation": "NNN 1111 1111 SSS",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any like odd numbers in any 2 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "wind",
+              "value": 4,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "wind",
+              "value": 2,
+              "count": 3,
+              "joker_slots": 3
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {
+            "n": [
+              1,
+              3,
+              5,
+              7,
+              9
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-39",
+      "category": "Winds-Dragons",
+      "notation": "EEE 2222 2222 WWW",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any like even numbers in any 2 suits",
+      "transcription_status": "user_verified",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "wind",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "A",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "wind",
+              "value": 3,
+              "count": 3,
+              "joker_slots": 3
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {
+            "n": [
+              2,
+              4,
+              6,
+              8
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-40",
+      "category": "Winds-Dragons",
+      "notation": "FFF NNNN FFF DDDD",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any wind; any dragon",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "wind",
+              "value": "any",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "any"
+              },
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [],
+          "suit_mode": {
+            "min_distinct": 0,
+            "max_distinct": 0
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-41",
+      "category": "Winds-Dragons",
+      "notation": "1 N 2 EE 3 WWW 4 SSSS",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 1 suit; these numbers only",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 4,
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 3,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 2,
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "Scan-resolved row: one 1, North, one 2, East pair, one 3, West pung, one 4, South kong; totals 14 tiles.",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-42",
+      "category": "Winds-Dragons",
+      "notation": "FF NNNN SSSS DD DD",
+      "alternatives": [
+        "FF EEEE WWWW DD DD"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 2 dragons",
+      "transcription_status": "user_verified",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "FF NNNN SSSS DD DD",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 4,
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "wind",
+              "value": 2,
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "distinct",
+                "set": "T",
+                "slot": 0
+              },
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "distinct",
+                "set": "T",
+                "slot": 1
+              },
+              "count": 2,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [],
+          "suit_mode": {
+            "min_distinct": 0,
+            "max_distinct": 0
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "FF EEEE WWWW DD DD",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 1,
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "wind",
+              "value": 3,
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "distinct",
+                "set": "T",
+                "slot": 0
+              },
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "distinct",
+                "set": "T",
+                "slot": 1
+              },
+              "count": 2,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [],
+          "suit_mode": {
+            "min_distinct": 0,
+            "max_distinct": 0
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-43",
+      "category": "Winds-Dragons",
+      "notation": "NN EEE 2026 WWW SS",
+      "alternatives": [],
+      "value": 30,
+      "exposure": "concealed",
+      "printed_rule": "2026; any 1 suit",
+      "transcription_status": "user_verified",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "wind",
+              "value": 4,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "zero",
+              "value": "white",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 3,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "wind",
+              "value": 2,
+              "count": 2,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-44",
+      "category": "369",
+      "notation": "333 666 6666 9999",
+      "alternatives": [
+        "333 666 6666 9999"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 2 or 3 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "333 666 6666 9999",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "Two-suit color grouping: 333+666 share suit A; 6666+9999 share suit B.",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "333 666 6666 9999",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "Three-suit color grouping: 333+666 share suit A; 6666 suit B; 9999 suit C.",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-45",
+      "category": "369",
+      "notation": "33 66 333 666 9999",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 3 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-46",
+      "category": "369",
+      "notation": "FFF 33 666 99 DDDD",
+      "alternatives": [
+        "FFF 33 666 99 DDDD"
+      ],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "One suit with matching or opposite Dragon",
+      "transcription_status": "user_verified",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "FFF 33 666 99 DDDD",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "A"
+              },
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "Clear front photograph: one numbered suit with its matching Dragon; 14 tiles.",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        },
+        {
+          "alternative": 1,
+          "source_notation": "FFF 33 666 99 DDDD",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "opposite",
+                "suit_group": "A"
+              },
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "Clear front photograph: one numbered suit with an opposite Dragon; 14 tiles.",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-47",
+      "category": "369",
+      "notation": "33 66 666 999 NEWS",
+      "alternatives": [],
+      "value": 30,
+      "exposure": "exposed",
+      "printed_rule": "Any 2 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "B",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "wind",
+              "value": 4,
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 1,
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 3,
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 2,
+              "count": 1,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-48",
+      "category": "369",
+      "notation": "FF 3369 3333 3333",
+      "alternatives": [],
+      "value": 25,
+      "exposure": "exposed",
+      "printed_rule": "Any 3 suits; pair 3, 6 or 9; kongs match pair",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "other1",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "other2",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "B",
+              "count": 4,
+              "joker_slots": 4
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "C",
+              "count": 4,
+              "joker_slots": 4
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {
+            "n": [
+              3,
+              6,
+              9
+            ],
+            "other1": [
+              3,
+              6,
+              9
+            ],
+            "other2": [
+              3,
+              6,
+              9
+            ]
+          },
+          "distinct_variables": [
+            [
+              "n",
+              "other1"
+            ],
+            [
+              "n",
+              "other2"
+            ],
+            [
+              "other1",
+              "other2"
+            ]
+          ],
+          "ordered_variables": [
+            [
+              "other1",
+              "other2"
+            ]
+          ],
+          "note": "The two remaining values from 3/6/9 are singletons in the first suit; the chosen pair value is repeated by both Kongs.",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-49",
+      "category": "369",
+      "notation": "FF 333 666 999 369",
+      "alternatives": [],
+      "value": 30,
+      "exposure": "concealed",
+      "printed_rule": "Any 2 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 3,
+              "joker_slots": 3
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-50",
+      "category": "Singles and Pairs",
+      "notation": "NN EE WW SS 1D 1D 1D",
+      "alternatives": [],
+      "value": 50,
+      "exposure": "concealed",
+      "printed_rule": "Any 3 suits; any like number with matching dragon",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "wind",
+              "value": 4,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 3,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "wind",
+              "value": 2,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "A"
+              },
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "B"
+              },
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "n",
+              "suit_group": "C",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "dragon",
+              "value": {
+                "mode": "matching",
+                "suit_group": "C"
+              },
+              "count": 1,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {
+            "n": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-51",
+      "category": "Singles and Pairs",
+      "notation": "2 4 66 88 2 4 66 88 88",
+      "alternatives": [],
+      "value": 50,
+      "exposure": "concealed",
+      "printed_rule": "Any 3 suits; these numbers only",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 4,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 8,
+              "suit_group": "C",
+              "count": 2,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "Three printed color groups: first suit has 2,4,66,88; second suit has 2,4,66,88; third suit has 88.",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-52",
+      "category": "Singles and Pairs",
+      "notation": "FF 3369 3669 3699",
+      "alternatives": [],
+      "value": 50,
+      "exposure": "concealed",
+      "printed_rule": "Any 3 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "C",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "C",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "C",
+              "count": 2,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-53",
+      "category": "Singles and Pairs",
+      "notation": "11 22 33 44 55 66 77",
+      "alternatives": [],
+      "value": 50,
+      "exposure": "concealed",
+      "printed_rule": "Any 1 suit; any 7 consecutive numbers",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": "start",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+1",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+2",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+3",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+4",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+5",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": "start+6",
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A"
+          ],
+          "suit_mode": {
+            "min_distinct": 1,
+            "max_distinct": 1
+          },
+          "variables": {
+            "start": [
+              1,
+              2,
+              3
+            ]
+          },
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-54",
+      "category": "Singles and Pairs",
+      "notation": "11 357 99 11 357 99",
+      "alternatives": [],
+      "value": 50,
+      "exposure": "concealed",
+      "printed_rule": "Any 2 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 1,
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 3,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 5,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 7,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 9,
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B"
+          ],
+          "suit_mode": {
+            "min_distinct": 2,
+            "max_distinct": 2
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    },
+    {
+      "id": "2026-55",
+      "category": "Singles and Pairs",
+      "notation": "FF 2026 2026 2026",
+      "alternatives": [],
+      "value": 75,
+      "exposure": "concealed",
+      "printed_rule": "Any 3 suits",
+      "transcription_status": "scan_encoded_2026",
+      "pattern_options": [
+        {
+          "alternative": 0,
+          "source_notation": "",
+          "groups": [
+            {
+              "kind": "flower",
+              "value": 1,
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "A",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "zero",
+              "value": "white",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "A",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "B",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "zero",
+              "value": "white",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "B",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 2,
+              "suit_group": "C",
+              "count": 2,
+              "joker_slots": 0
+            },
+            {
+              "kind": "zero",
+              "value": "white",
+              "count": 1,
+              "joker_slots": 0
+            },
+            {
+              "kind": "number",
+              "value": 6,
+              "suit_group": "C",
+              "count": 1,
+              "joker_slots": 0
+            }
+          ],
+          "suit_groups": [
+            "A",
+            "B",
+            "C"
+          ],
+          "suit_mode": {
+            "min_distinct": 3,
+            "max_distinct": 3
+          },
+          "variables": {},
+          "distinct_variables": [],
+          "ordered_variables": [],
+          "note": "",
+          "tile_count_as_transcribed": 14,
+          "strict_matchable": true,
+          "source_issue": ""
+        }
+      ],
+      "matcher_enabled": true,
+      "matcher_status": "encoded_and_compiled",
+      "matcher_notes": "All listed pattern alternatives are encoded from the supplied color-preserving scan. Strict matching uses only complete 14-tile alternatives."
+    }
+  ],
+  "transcription_status": "55 row strings entered. Rows 2026-01, 2026-36 and 2026-46 have user-confirmed semantics/readings. Rows 2026-22, 2026-31 and 2026-34 were rechecked against the scan. Other rows remain scan-derived and require a systematic color-group audit before automatic hand validation.",
+  "pattern_schema": {
+    "numbered_segment": {
+      "notation": "e.g. 2222",
+      "tile_type": "numbered",
+      "printed_color": "green|red|black",
+      "relative_suit_group": "A|B|C"
+    },
+    "suit_constraint": "Counts distinct actual numbered suits; does not bind a printed color to a named suit when row says Any N Suits.",
+    "special_tiles": "F=flower; N/E/W/S=winds; D=dragon; 0=White Dragon used as zero.",
+    "printed_color": "Relative grouping cue only (green/red/black/blue). Never interpret it as a fixed Bams/Craks/Dots identity."
+  },
+  "rules_summary": {
+    "tile_set": "The 152-tile set includes eight Flowers and eight Jokers.",
+    "flowers": "Flowers are ordinary hand tiles. Keep them in the rack; do not automatically expose or replace them.",
+    "charleston_jokers": "Jokers may not be passed during any Charleston.",
+    "joker_exchange": "On a player turn, Jokers may be exchanged from any and all exposures made before the hand is declared dead.",
+    "jokers": "Jokers may substitute only in same-face Pung, Kong, Quint or Sextet groups; never singles or pairs."
+  },
+  "strict_matcher_coverage": {
+    "enabled_rows": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12",
+      "2026-13",
+      "2026-14",
+      "2026-15",
+      "2026-16",
+      "2026-17",
+      "2026-18",
+      "2026-19",
+      "2026-20",
+      "2026-21",
+      "2026-22",
+      "2026-23",
+      "2026-24",
+      "2026-25",
+      "2026-26",
+      "2026-27",
+      "2026-28",
+      "2026-29",
+      "2026-30",
+      "2026-31",
+      "2026-32",
+      "2026-33",
+      "2026-34",
+      "2026-35",
+      "2026-36",
+      "2026-37",
+      "2026-38",
+      "2026-39",
+      "2026-40",
+      "2026-41",
+      "2026-42",
+      "2026-43",
+      "2026-44",
+      "2026-45",
+      "2026-46",
+      "2026-47",
+      "2026-48",
+      "2026-49",
+      "2026-50",
+      "2026-51",
+      "2026-52",
+      "2026-53",
+      "2026-54",
+      "2026-55"
+    ],
+    "enabled_row_count": 55,
+    "enabled_alternatives": 73,
+    "reference_only_rows": [],
+    "source_count_conflicts": [],
+    "candidate_pattern_count": 1589
+  },
+  "matcher_readiness_note": "All 55 rows and 73 alternatives are 14-tile hands and are compiled for strict winning-hand validation. Any alternative that does not total 14 tiles is a transcription error and fails the generator."
+}

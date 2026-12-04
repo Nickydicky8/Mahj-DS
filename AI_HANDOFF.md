@@ -1,0 +1,103 @@
+# AI handoff — Mahj DS (v18)
+
+Read this first when continuing the project in a new session. Verify claims
+against the actual files; this note can lag the code.
+
+## 1. Goal and user preferences
+- American Mah Jongg (not Chinese, Riichi or solitaire) for Nintendo DS / DS
+  Lite, playable in DraStic on Android and on real hardware. Final look:
+  retro pixel art.
+- One human (South) vs three AI opponents first; pass-and-play later, if at all.
+- The user's own 2026 card is the rules and hands authority. The League 2026
+  listing at mahjonggschool.com/cards/065b0b3ba6ba matches it line for line and
+  is a useful cross-check with plain-language descriptions of every hand.
+- Builds happen in the browser via GitHub Actions; the user installs nothing.
+  The user is new to GitHub: give exact click-by-click steps and list exactly
+  which files changed in each new version.
+- Keep the repository private: the card's hand list is copyrighted. Do not
+  add card scans or images back into the project.
+
+## 2. Status at v18
+- Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
+  optional second Charleston Left/Across/Right, blind passes on first Left and
+  last Right, then optional courtesy pass; Jokers never passable; Flowers are
+  ordinary tiles; turns; claims (Mah Jongg beats exposure, then next-in-turn
+  priority); Pung/Kong/Quint/Sextet calls with Jokers; Joker exchanges from any
+  seat's exposures; verified Mah Jongg on self-draw or discard; basic AI that
+  calls, exchanges and declares.
+- Card: all 55 rows / 73 alternatives enabled, 1,589 concrete patterns.
+- Display: two text consoles (table on top, rack on the touch screen).
+- Tests: `sh tests/run_host_tests.sh` and `sh tests/run_sanitizers.sh` pass.
+- NOT yet done: first real devkitARM build, any emulator or hardware test.
+
+## 3. Conventions
+- Seats East=0, South=1 (human), West=2, North=3. Play moves to each player's
+  right: E -> S -> W -> N. Right neighbour = seat+1, Left = seat+3, Across = +2.
+  (v17 had Right/Left reversed; fixed in v18 with tests.)
+- Suits: SUIT_DOTS=0, BAMS=1, CRACKS=2, WIND=3, DRAGON=4, FLOWER=5, JOKER=6.
+  Winds E=1 S=2 W=3 N=4. Dragons Red=1 Green=2 White=3.
+- Matching Dragons: Craks/Red, Bams/Green, Dots/White. White Dragon doubles as 0.
+- Card suit labels A/B/C are relative; never hard-code printed colors to suits.
+- `GameState` (source/game.h) is the single runtime state, about 1.5 KB.
+
+## 4. Card data workflow
+`cards/build_2026_patterns.py` is the only place hands are defined. After any
+change run, in order: `python3 cards/build_2026_patterns.py`,
+`python3 tools/build_card_catalog.py`, `python3 tools/build_pattern_audit.py`,
+then the tests. The generator rejects any alternative that is not 14 tiles.
+User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
+
+## 5. Decisions already made by the user
+- Scoring: standard American payments. Discarder pays 2x the hand value and
+  the other two pay 1x; a self-drawn win is paid 2x by all three. A win with
+  no Jokers doubles payments, except Singles and Pairs (per the card). Quint
+  hands can never be Jokerless (only four of each tile exist).
+- Misnamed tile, dead hand and Mah Jongg-in-error rules cannot arise because
+  the game names every discard and validates every exposure and declaration.
+  They are deferred; possibly an optional "table practice" mode later.
+- The scanned card viewer is gone; show the card with game graphics instead.
+
+## 6. Build facts
+- `Makefile` mirrors devkitPro's current `nds-examples/templates/arm9/Makefile`
+  (calico / libnds 2.x): `-specs=ds_arm9.specs`, `LIBS := -lnds9`,
+  `LIBDIRS := $(LIBNDS) $(PORTLIBS)`. `main.c` uses `pmMainLoop()` as libnds 2
+  requires. No NitroFS. Output `MahjDS.nds`.
+- Workflow `.github/workflows/build-nds.yml`: tests, sanitizers, then
+  `docker run devkitpro/devkitarm:20260221 make`, uploads artifact `MahjDS-ROM`.
+  `BUILD_ON_GITHUB.md` embeds a copy of the workflow; a test keeps them identical.
+- libnds calls in use: videoSetMode(Sub), vramSetBankA/C, consoleInit (7th arg
+  is mainDisplay), consoleSelect, consoleClear, iprintf, scanKeys, keysDown,
+  keysHeld, touchRead, swiWaitForVBlank, pmMainLoop, time().
+- `tests/stubs/nds.h` only syntax-checks against these; it is not the real API.
+
+## 7. Known simplifications and risks
+- AI picks tiles by simple scoring; it is not strategic.
+- Courtesy pass: every pair of opposite players exchanges the count South
+  chose; real play lets each pair agree its own count.
+- The second Charleston is decided by South alone.
+- East does not rotate between hands; there is no running score.
+- The screens are redrawn with consoleClear every frame (possible flicker).
+- The matcher scans all 1,589 patterns per check; fine for now, but AI work
+  should cache per-turn results on the 67 MHz ARM9.
+
+## 8. Plan
+1. **First ROM (now):** user runs the GitHub build. Fix any compile/link
+   errors from the log, then the user runs `FIRST_ROM_TEST.md` in DraStic.
+2. **Full game loop:** scoring and payments (section 5), wall game, East
+   rotation, running scores, end-of-hand summary and next-hand flow.
+3. **AI:** pick target hands by distance from the current tiles; use them for
+   Charleston passes, discards, calls and Joker exchanges; easy/normal levels;
+   spread work across frames.
+4. **Retro pixel graphics:** tiled backgrounds + sprites via grit; 16x24 rack
+   tiles (14 fit in 224 of 256 px), smaller discard tiles; table on top, rack
+   and buttons on the touch screen; pixel-font card browser; hint mode;
+   custom 32x32 menu icon (`ICON` in the Makefile).
+5. **Polish:** sound (maxmod), title screen, options, saved settings/stats,
+   real-hardware testing (flashcart, TWiLight Menu++).
+
+## 9. Engineering rules
+- Make each version a new folder/zip (v19, v20 ...); never overwrite the last.
+- Run both test scripts before packaging; test a clean extraction of the zip.
+- Keep inventory conservation (all 152 tiles) true after every transition.
+- Never claim the ROM builds or runs until the user reports it.
+- Ask the user about any ambiguous card line instead of guessing.

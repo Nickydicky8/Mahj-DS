@@ -1,2 +1,56 @@
-# Mahj-DS
-An American Mah Jongg game for nintendo DS
+# Mahj DS
+
+American Mah Jongg for the Nintendo DS, playable on DS / DS Lite hardware and
+Android emulators such as DraStic. You play South against three computer
+opponents using the 2026 card. Written in C with devkitPro (devkitARM + libnds).
+
+**Current version: v18** — first-ROM-ready text prototype.
+Final graphics will be retro pixel art.
+
+## Status
+
+- All 55 card rows and 73 hand variants are playable and verified as 14-tile
+  hands (1,589 concrete suit / number / Dragon combinations).
+- Full table flow: deal, Charleston (Right, Across, Left; optional second
+  Charleston Left, Across, Right; blind passes; courtesy pass), turns,
+  discard claims with Mah Jongg priority, exposures, Joker exchanges and
+  verified Mah Jongg, against three basic AI players.
+- Not built yet: scoring and payments, stronger AI, pixel graphics, sound,
+  save files. See `AI_HANDOFF.md` for the plan.
+- The ROM has not been compiled yet. Follow `BUILD_ON_GITHUB.md` for the
+  first build, then `FIRST_ROM_TEST.md`.
+
+## Controls
+
+| When | Controls |
+|---|---|
+| Charleston / courtesy | Tap a tile, or D-pad + A, to mark it; B clears. The pass goes when enough tiles are marked. |
+| Blind / courtesy / second-Charleston prompts | Left/Right change the number or Yes/No; A confirms |
+| Your draw | A draws from the wall |
+| Your discard | Tap or D-pad to choose; A discards; SELECT starts a Joker exchange |
+| Joker exchange | L/R choose an exposure, X choose a Joker, tap/D-pad your matching tile, A exchange, B exit |
+| Opponent discards a tile you can use | Mah Jongg: Y claims, B passes. Exposure: L/R group size, mark tiles with A or tap, Y calls, B passes |
+| Any time | X card list (Up/Down, Left/Right jump, A details, B back); Y hand analysis (A declares Mah Jongg when exact) |
+| Hand over | START deals a new hand |
+
+## Project layout
+
+- `source/` — game code. `game.c` rules and turn engine, `card_analyzer.c`
+  hand matching, `render.c` / `input.c` DS screens and controls.
+- `cards/` — the 2026 card data. `build_2026_patterns.py` is the single
+  source of hand definitions and generates `source/card_patterns.h`;
+  `2026-pattern-audit.md` lists every row in plain language.
+- `tests/` — host tests (`run_host_tests.sh`) and memory-safety tests
+  (`run_sanitizers.sh`). GitHub runs both before every ROM build.
+- `tools/` — generators for the card catalog and the audit document.
+- `.github/workflows/build-nds.yml` — the GitHub build.
+- `docs/history/` — notes from versions 6–17.
+
+## Regenerating card data
+
+```sh
+python3 cards/build_2026_patterns.py
+python3 tools/build_card_catalog.py
+python3 tools/build_pattern_audit.py
+sh tests/run_host_tests.sh
+```
