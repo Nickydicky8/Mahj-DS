@@ -20,7 +20,7 @@ static int rack_index_from_touch(int x, int y) {
     return row * 7 + col;
 }
 
-void input_update(GameState *game) {
+int input_update(GameState *game) {
     u32 down, held;
     scanKeys();
     down = keysDown();
@@ -31,7 +31,7 @@ void input_update(GameState *game) {
         game->phase != PHASE_HAND_OVER && game->phase != PHASE_HAND_WON &&
         game->phase != PHASE_CLAIM_WINDOW) {
         game_sort_rack(game);
-        return;
+        return INPUT_PLAY;
     }
 
     if (game->view_mode == VIEW_ANALYSIS) {
@@ -41,50 +41,50 @@ void input_update(GameState *game) {
         }
         if (down & (KEY_B | KEY_Y)) game_close_overlay(game);
         if (down & KEY_X) game_open_typed_card(game);
-        return;
+        return INPUT_PLAY;
     }
 
     if (game->view_mode == VIEW_TYPED_CARD) {
-        if (down & KEY_B) { game_close_overlay(game); return; }
+        if (down & KEY_B) { game_close_overlay(game); return INPUT_PLAY; }
         if (down & KEY_A) game_typed_card_toggle_detail(game);
         if (down & KEY_UP) game_typed_card_move(game, -1);
         if (down & KEY_DOWN) game_typed_card_move(game, 1);
         if (down & (KEY_LEFT | KEY_L)) game_typed_card_move(game, -CARD_PAGE_SIZE);
         if (down & (KEY_RIGHT | KEY_R)) game_typed_card_move(game, CARD_PAGE_SIZE);
-        return;
+        return INPUT_PLAY;
     }
 
     if (game->phase == PHASE_COURTESY_COUNT) {
-        if (down & KEY_X) { game_open_typed_card(game); return; }
-        if (down & KEY_Y) { game_open_analysis(game); return; }
+        if (down & KEY_X) { game_open_typed_card(game); return INPUT_PLAY; }
+        if (down & KEY_Y) { game_open_analysis(game); return INPUT_PLAY; }
         if (down & KEY_LEFT) game_adjust_courtesy(game,-1);
         if (down & KEY_RIGHT) game_adjust_courtesy(game,1);
         if (down & KEY_A) game_confirm_courtesy_count(game);
-        return;
+        return INPUT_PLAY;
     }
     if (game->phase == PHASE_SECOND_DECISION) {
-        if (down & KEY_X) { game_open_typed_card(game); return; }
-        if (down & KEY_Y) { game_open_analysis(game); return; }
+        if (down & KEY_X) { game_open_typed_card(game); return INPUT_PLAY; }
+        if (down & KEY_Y) { game_open_analysis(game); return INPUT_PLAY; }
         if (down & (KEY_LEFT|KEY_RIGHT)) game->second_charleston = !game->second_charleston;
         if (down & KEY_A) game_confirm_second_charleston(game,game->second_charleston);
-        return;
+        return INPUT_PLAY;
     }
     if (game->phase == PHASE_CHARLESTON_LEFT || game->phase == PHASE_SECOND_RIGHT) {
         if (game->blind_config) {
-            if (down & KEY_X) { game_open_typed_card(game); return; }
-            if (down & KEY_Y) { game_open_analysis(game); return; }
+            if (down & KEY_X) { game_open_typed_card(game); return INPUT_PLAY; }
+            if (down & KEY_Y) { game_open_analysis(game); return INPUT_PLAY; }
             if (down & KEY_LEFT) game_adjust_blind_count(game,-1);
             if (down & KEY_RIGHT) game_adjust_blind_count(game,1);
             if (down & KEY_A) game_confirm_blind_count(game);
-            return;
+            return INPUT_PLAY;
         }
     }
     if (game->phase == PHASE_CHARLESTON_RIGHT || game->phase == PHASE_CHARLESTON_ACROSS ||
         game->phase == PHASE_CHARLESTON_LEFT || game->phase == PHASE_COURTESY_SELECT ||
         game->phase == PHASE_SECOND_LEFT || game->phase == PHASE_SECOND_ACROSS ||
         game->phase == PHASE_SECOND_RIGHT) {
-        if (down & KEY_X) { game_open_typed_card(game); return; }
-        if (down & KEY_Y) { game_open_analysis(game); return; }
+        if (down & KEY_X) { game_open_typed_card(game); return INPUT_PLAY; }
+        if (down & KEY_Y) { game_open_analysis(game); return INPUT_PLAY; }
         if (down & KEY_LEFT) game_move_selection(game,-1);
         if (down & KEY_RIGHT) game_move_selection(game,1);
         if (down & KEY_UP) game_move_selection(game,-7);
@@ -99,18 +99,18 @@ void input_update(GameState *game) {
             touchRead(&touch); index=rack_index_from_touch(touch.px,touch.py);
             if(index>=0 && index<game->rack_count) { game_select_tile(game,index); game_toggle_pass_tile(game,index); }
         }
-        return;
+        return INPUT_PLAY;
     }
 
     if (game->phase == PHASE_CLAIM_WINDOW) {
-        if (down & KEY_X) { game_open_typed_card(game); return; }
+        if (down & KEY_X) { game_open_typed_card(game); return INPUT_PLAY; }
         if (game->claim_is_mahjongg) {
-            if (down & KEY_B) { game_close_claim_window(game); return; }
+            if (down & KEY_B) { game_close_claim_window(game); return INPUT_PLAY; }
             if (down & KEY_Y && !game_claim_confirm(game))
                 snprintf(game->status,sizeof(game->status),"Unable to verify this Mah Jongg claim");
-            return;
+            return INPUT_PLAY;
         }
-        if (down & KEY_B) { game_close_claim_window(game); return; }
+        if (down & KEY_B) { game_close_claim_window(game); return INPUT_PLAY; }
         if (down & KEY_L) game_claim_adjust_group(game,-1);
         if (down & KEY_R) game_claim_adjust_group(game,1);
         if (down & KEY_LEFT) game_move_selection(game,-1);
@@ -136,20 +136,20 @@ void input_update(GameState *game) {
                 game_claim_toggle_tile(game,index);
             }
         }
-        return;
+        return INPUT_PLAY;
     }
     if (game->phase != PHASE_PLAYER_DISCARD && game->phase != PHASE_HAND_WON &&
         game->phase != PHASE_HAND_OVER) {
-        if (down & KEY_X) { game_open_typed_card(game); return; }
-        if (down & KEY_Y) { game_open_analysis(game); return; }
+        if (down & KEY_X) { game_open_typed_card(game); return INPUT_PLAY; }
+        if (down & KEY_Y) { game_open_analysis(game); return INPUT_PLAY; }
     }
     if (game->phase == PHASE_PLAYER_DRAW) {
         if (down & KEY_A) game_draw_for_player(game);
-        return;
+        return INPUT_PLAY;
     }
     if (game->phase == PHASE_PLAYER_DISCARD) {
         if (game->exchange_mode) {
-            if (down & KEY_B) { game_exchange_end(game); return; }
+            if (down & KEY_B) { game_exchange_end(game); return INPUT_PLAY; }
             if (down & KEY_L) game_exchange_move_exposure(game,-1);
             if (down & KEY_R) game_exchange_move_exposure(game,1);
             if (down & KEY_X) game_exchange_move_joker(game,1);
@@ -166,11 +166,11 @@ void input_update(GameState *game) {
                 touchRead(&touch); index=rack_index_from_touch(touch.px,touch.py);
                 if(index>=0 && index<game->rack_count) game_select_tile(game,index);
             }
-            return;
+            return INPUT_PLAY;
         }
-        if (down & KEY_X) { game_open_typed_card(game); return; }
-        if (down & KEY_Y) { game_open_analysis(game); return; }
-        if (down & KEY_SELECT) { game_exchange_begin(game); return; }
+        if (down & KEY_X) { game_open_typed_card(game); return INPUT_PLAY; }
+        if (down & KEY_Y) { game_open_analysis(game); return INPUT_PLAY; }
+        if (down & KEY_SELECT) { game_exchange_begin(game); return INPUT_PLAY; }
         if (down & KEY_LEFT) game_move_selection(game,-1);
         if (down & KEY_RIGHT) game_move_selection(game,1);
         if (down & KEY_UP) game_move_selection(game,-7);
@@ -181,12 +181,15 @@ void input_update(GameState *game) {
             touchRead(&touch); index=rack_index_from_touch(touch.px,touch.py);
             if(index>=0 && index<game->rack_count) game_select_tile(game,index);
         }
-        return;
+        return INPUT_PLAY;
     }
-    if ((game->phase == PHASE_HAND_OVER || game->phase == PHASE_HAND_WON) && (down & KEY_START)) {
-        /* Mix the DS clock into the seed so every hand is a fresh deal. */
-        game_new_hand(game,((u32)time(NULL)*2654435761u) ^ ((u32)(game->hand_number+1)*0x45D9F3Bu));
-        return;
+    if (game->phase == PHASE_HAND_OVER || game->phase == PHASE_HAND_WON) {
+        if (down & KEY_START) {
+            /* Mix the DS clock into the seed so every hand is a fresh deal. */
+            game_new_hand(game,((u32)time(NULL)*2654435761u) ^ ((u32)(game->hand_number+1)*0x45D9F3Bu));
+            return INPUT_PLAY;
+        }
+        if (down & KEY_B) return INPUT_TO_MENU;
     }
-
+    return INPUT_PLAY;
 }

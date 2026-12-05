@@ -7,12 +7,26 @@
 #include "render.h"
 #include "screen.h"
 #include "card_catalog.h"
+#include "gfx.h"
+#include "tile_art.h"
+#include "title.h"
 
 void stub_check_layers(const char *what);
+void stub_force_input(u32 keys, int x, int y);
+static void check_text(const char *what, unsigned long before);
 static void draw(GameState *g, const char *what) {
     unsigned long before = scr_overflow_count;
     render_game(g);
     stub_check_layers(what);
+    check_text(what, before);
+}
+static void draw_menu(const TitleMenu *m, const char *what) {
+    unsigned long before = scr_overflow_count;
+    render_title(m);
+    stub_check_layers(what);
+    check_text(what, before);
+}
+static void check_text(const char *what, unsigned long before) {
     if (scr_overflow_count != before) {
         const TextScreen *t = render_debug_screen(0), *b = render_debug_screen(1);
         int r;
@@ -36,10 +50,87 @@ static void give_exposures(GameState *g) {
     }
 }
 
+/* Every theme writes its colours, text colour and backdrops. */
+static void test_themes(void) {
+    int t, k;
+    for (t = 0; t < GFX_THEME_COUNT; ++t) {
+        gfx_set_theme(t);
+        assert(gfx_theme() == t);
+        assert(gfx_theme_name(t)[0] != '\0');
+        assert(BG_PALETTE[0] == tileart_theme_backdrop[t][0]);
+        assert(BG_PALETTE_SUB[0] == tileart_theme_backdrop[t][1]);
+        for (k = 0; k < 16; ++k) {
+            assert(BG_PALETTE[k * 16 + 15] == tileart_theme_text[t][0]);
+            assert(BG_PALETTE_SUB[k * 16 + 15] == tileart_theme_text[t][1]);
+        }
+        for (k = 0; k < 5 * 14; ++k) {
+            assert(BG_PALETTE[(1 + k / 14) * 16 + 1 + k % 14] == tileart_theme_palette[t][k]);
+            assert(BG_PALETTE_SUB[(1 + k / 14) * 16 + 1 + k % 14] == tileart_theme_palette[t][k]);
+        }
+    }
+    gfx_set_theme(0);
+    assert(strcmp(gfx_theme_name(0), "Midnight Brass") == 0);
+    puts("PASS: all 10 themes set tile colours, text colour and backdrops on both screens"
+         " (Midnight Brass is theme 0).");
+}
+
+/* The menu: keys, touch, live theme preview, Shuffle and the blind-pass switch. */
+static void test_menu(void) {
+    TitleMenu m;
+    int c, item, blind, frame, seen[GFX_THEME_COUNT] = {0};
+    u32 r;
+    char what[64];
+    title_init(&m);
+    assert(m.item == TITLE_ITEM_START && m.theme_choice == 0 && m.blind_pass == 0);
+    for (c = 0; c <= TITLE_SHUFFLE; ++c)
+        for (item = 0; item < TITLE_ITEM_COUNT; ++item)
+            for (blind = 0; blind < 2; ++blind)
+                for (frame = 0; frame < 60; frame += 30) {
+                    m.theme_choice = c; m.item = item; m.blind_pass = blind; m.frame = (unsigned)frame;
+                    gfx_set_theme(c % GFX_THEME_COUNT);
+                    snprintf(what, sizeof what, "menu theme %d item %d", c, item);
+                    draw_menu(&m, what);
+                }
+    title_init(&m);
+    stub_force_input(KEY_DOWN, 0, 0);  assert(!title_update(&m) && m.item == TITLE_ITEM_THEME);
+    stub_force_input(KEY_RIGHT, 0, 0); assert(!title_update(&m) && m.theme_choice == 1 && gfx_theme() == 1);
+    stub_force_input(KEY_LEFT, 0, 0);  assert(!title_update(&m) && m.theme_choice == 0 && gfx_theme() == 0);
+    stub_force_input(KEY_LEFT, 0, 0);  assert(!title_update(&m) && m.theme_choice == TITLE_SHUFFLE);
+    stub_force_input(KEY_DOWN, 0, 0);  assert(!title_update(&m) && m.item == TITLE_ITEM_BLIND);
+    stub_force_input(KEY_A, 0, 0);     assert(!title_update(&m) && m.blind_pass == 1);
+    stub_force_input(KEY_TOUCH, 100, TITLE_ROW_BLIND * 8 + 2);
+    assert(!title_update(&m) && m.blind_pass == 0);
+    stub_force_input(KEY_TOUCH, 200, TITLE_ROW_THEME * 8 + 10);   /* right half: next */
+    assert(!title_update(&m) && m.item == TITLE_ITEM_THEME && m.theme_choice == 0);
+    stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
+    stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
+    assert(m.item == TITLE_ITEM_START);
+    stub_force_input(KEY_A, 0, 0);     assert(title_update(&m) == 1);
+    stub_force_input(KEY_START, 0, 0); assert(title_update(&m) == 1);
+    stub_force_input(KEY_TOUCH, 60, TITLE_ROW_START * 8 + 3); assert(title_update(&m) == 1);
+    /* A chosen theme is kept every hand; Shuffle never repeats the theme showing
+       and reaches every other theme. */
+    m.theme_choice = 4;
+    assert(title_theme_for_hand(&m, 12345u) == 4);
+    m.theme_choice = TITLE_SHUFFLE;
+    gfx_set_theme(0);
+    for (r = 0; r < 500; ++r) {
+        int t = title_theme_for_hand(&m, r * 2654435761u);
+        assert(t >= 0 && t < GFX_THEME_COUNT && t != 0);
+        seen[t] = 1;
+    }
+    for (c = 1; c < GFX_THEME_COUNT; ++c) assert(seen[c]);
+    gfx_set_theme(0);
+    puts("PASS: title screen and menu fit the screens in every theme; keys and touch choose,"
+         " change themes live, Shuffle varies, blind pass toggles (off by default).");
+}
+
 int main(void) {
     GameState g = {0};
     int phase, i, seat;
     render_init();
+    test_themes();
+    test_menu();
     game_new_hand(&g, 0x1234u);
     /* Worst cases for the table: 99 discards, every seat with 4 exposures. */
     for (i = 0; i < 99; ++i) { g.discards[i] = (Tile){SUIT_WIND, WIND_NORTH}; g.discard_owner[i] = 3; }

@@ -2,6 +2,7 @@
 #define AMERICAN_MAHJONGG_RENDER_H
 
 #include "game.h"
+#include "title.h"
 
 /* Layout, in 8 x 8-pixel cells (the text grid; 32 x 24 per screen).
    input.c maps touches with the same numbers, so drawing and tapping line up.
@@ -27,6 +28,8 @@
 
 void render_init(void);
 void render_game(const GameState *game);
+/* Title screen (top) and main menu (bottom). */
+void render_title(const TitleMenu *menu);
 
 /* The text last drawn for the top (0) or bottom (1) screen; used by tests. */
 struct TextScreen;

@@ -54,6 +54,7 @@ typedef struct {
     u8 courtesy_count;
     u8 blind_count;
     u8 blind_config;
+    u8 blind_pass_enabled;   /* table option: offer blind passes (default off) */
     u8 hand_number;
     u8 current_player;
     u8 self_draw_win_ready; /* set only by a fresh South draw; cleared by discard/call */

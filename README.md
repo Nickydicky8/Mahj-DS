@@ -4,19 +4,21 @@ American Mah Jongg for the Nintendo DS, playable on DS / DS Lite hardware and
 Android emulators such as DraStic. You play South against three computer
 opponents using the 2026 card. Written in C with BlocksDS (libnds).
 
-**Current version: v24** — retro pixel-art tiles (BlocksDS); DS-only and DSi ROMs.
-Final graphics will be retro pixel art.
+**Current version: v25** — title screen, 10 colour themes (or Shuffle), blind pass
+off by default; retro pixel-art tiles (BlocksDS); DS-only and DSi ROMs.
 
 ## Status
 
 - All 55 card rows and 73 hand variants are playable and verified as 14-tile
   hands (1,589 concrete suit / number / Dragon combinations).
 - Full table flow: deal, Charleston (Right, Across, Left; optional second
-  Charleston Left, Across, Right; blind passes; courtesy pass), turns,
+  Charleston Left, Across, Right; optional blind passes; courtesy pass), turns,
   discard claims with Mah Jongg priority, exposures, Joker exchanges and
   verified Mah Jongg, against three basic AI players.
-- Not built yet: scoring and payments, stronger AI, pixel graphics, sound,
-  save files. See `AI_HANDOFF.md` for the plan.
+- Title screen with a main menu: 10 themes (Midnight Brass default) or Shuffle
+  (new theme each hand), and the blind pass on/off (off by default).
+- Not built yet: scoring and payments, stronger AI, graphical card list, sound,
+  save files (settings reset when the DS is switched off). See `AI_HANDOFF.md` for the plan.
 - Built on GitHub (see `BUILD_ON_GITHUB.md`); test the ROM with
   `FIRST_ROM_TEST.md`.
 
@@ -24,8 +26,9 @@ Final graphics will be retro pixel art.
 
 | When | Controls |
 |---|---|
+| Title / main menu | Up/Down choose a line; Left/Right or L/R change the theme or blind pass; A or START plays. Tap a line to use it (theme: tap the left half to go back, right half to go forward). |
 | Charleston / courtesy | Tap a tile, or D-pad + A, to mark it; B clears. The pass goes when enough tiles are marked. |
-| Blind pass (first Left, last Right) | Left/Right choose 0-3 blind tiles (passed on unseen from the tiles coming to you); A confirms, then choose the rest |
+| Blind pass (only if turned ON in the menu; first Left, last Right) | Left/Right choose 0-3 blind tiles (passed on unseen from the tiles coming to you); A confirms, then choose the rest |
 | Courtesy / second-Charleston prompts | Left/Right change the number or Yes/No; A confirms |
 | Any time during a hand | START sorts your rack |
 | Your draw | A draws from the wall |
@@ -33,12 +36,13 @@ Final graphics will be retro pixel art.
 | Joker exchange | L/R choose an exposure, X choose a Joker, tap/D-pad your matching tile, A exchange, B exit |
 | Opponent discards a tile you can use | Mah Jongg: Y claims, B passes. Exposure: L/R group size, mark tiles with A or tap, Y calls, B passes |
 | Any time | X card list (Up/Down hand, Left/Right or L/R page, A details, B back); Y hand check (A declares Mah Jongg when exact) |
-| Hand over | START deals a new hand |
+| Hand over | START deals a new hand; B returns to the main menu |
 
 ## Project layout
 
 - `source/` — game code. `game.c` rules and turn engine, `card_analyzer.c`
-  hand matching, `render.c` / `input.c` DS screens and controls, `screen.c`
+  hand matching, `render.c` / `input.c` DS screens and controls, `title.c` title
+  screen and menu, `screen.c`
   flicker-free text buffers, `gfx.c` pixel-art tile layers, `tile_art.c`
   generated tile graphics.
 - `cards/` — the 2026 card data. `build_2026_patterns.py` is the single
@@ -47,7 +51,8 @@ Final graphics will be retro pixel art.
 - `tests/` — host tests (`run_host_tests.sh`) and memory-safety tests
   (`run_sanitizers.sh`). GitHub runs both before every ROM build.
 - `tools/` — generators for the card catalog, the audit document and the
-  pixel-art tiles (`build_tile_art.py`; `--preview out.png` draws a sheet).
+  pixel-art tiles (`build_tile_art.py`; `--preview out.png` draws a sheet), and
+  the 10 colour themes (`themes.py`, read by `build_tile_art.py`).
 - `.github/workflows/build-nds.yml` — the GitHub build (BlocksDS Docker image).
 - `docs/history/` — notes from versions 6–17.
 

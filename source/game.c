@@ -255,6 +255,14 @@ static int pass_selection_has_joker(const GameState *g) {
 #define PASS_ACROSS_OFFSET 2
 #define PASS_LEFT_OFFSET   3
 
+/* First Left / last Right: ask for a blind pass only when the table plays it
+   (house-rule option, off by default); otherwise go straight to choosing. */
+static void offer_blind_pass(GameState *g, const char *plain_status) {
+    g->blind_count=0;
+    g->blind_config=g->blind_pass_enabled ? 1 : 0;
+    set_status(g, g->blind_pass_enabled ? "Blind pass? Choose 0-3" : plain_status);
+}
+
 static void begin_courtesy(GameState *g) {
     g->phase=PHASE_COURTESY_COUNT;
     g->courtesy_count=0;
@@ -275,10 +283,10 @@ void game_confirm_pass(GameState *g) {
     }
     if(g->pass_selected_count!=game_pass_target(g))return;
     if(g->phase==PHASE_CHARLESTON_RIGHT) { do_pass(g,PASS_RIGHT_OFFSET,3); begin_pass(g,PHASE_CHARLESTON_ACROSS); set_status(g,"Pass 3 tiles ACROSS"); }
-    else if(g->phase==PHASE_CHARLESTON_ACROSS) { do_pass(g,PASS_ACROSS_OFFSET,3); begin_pass(g,PHASE_CHARLESTON_LEFT); g->blind_count=0; g->blind_config=1; set_status(g,"Blind pass? Choose 0-3"); }
+    else if(g->phase==PHASE_CHARLESTON_ACROSS) { do_pass(g,PASS_ACROSS_OFFSET,3); begin_pass(g,PHASE_CHARLESTON_LEFT); offer_blind_pass(g,"Pass 3 tiles LEFT"); }
     else if(g->phase==PHASE_CHARLESTON_LEFT) { do_pass(g,PASS_LEFT_OFFSET,3); g->phase=PHASE_SECOND_DECISION; set_status(g,"Second Charleston?"); }
     else if(g->phase==PHASE_SECOND_LEFT) { do_pass(g,PASS_LEFT_OFFSET,3); begin_pass(g,PHASE_SECOND_ACROSS); set_status(g,"Pass 3 tiles ACROSS"); }
-    else if(g->phase==PHASE_SECOND_ACROSS) { do_pass(g,PASS_ACROSS_OFFSET,3); begin_pass(g,PHASE_SECOND_RIGHT); g->blind_count=0; g->blind_config=1; set_status(g,"Blind pass? Choose 0-3"); }
+    else if(g->phase==PHASE_SECOND_ACROSS) { do_pass(g,PASS_ACROSS_OFFSET,3); begin_pass(g,PHASE_SECOND_RIGHT); offer_blind_pass(g,"Pass 3 tiles RIGHT"); }
     else if(g->phase==PHASE_SECOND_RIGHT) { do_pass(g,PASS_RIGHT_OFFSET,3); begin_courtesy(g); }
 }
 void game_adjust_courtesy(GameState *g,int d) { int n=(int)g->courtesy_count+d; if(n<0)n=0;if(n>3)n=3;g->courtesy_count=(u8)n; }

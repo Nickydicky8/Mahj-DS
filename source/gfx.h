@@ -9,6 +9,7 @@
    Positions are in 8 x 8-pixel cells, the same grid as the text. */
 #include <nds.h>
 #include "tiles.h"
+#include "tile_art.h"
 
 typedef enum { GFX_TOP = 0, GFX_BOTTOM = 1 } GfxScreen;
 
@@ -24,7 +25,15 @@ typedef enum { GFX_TOP = 0, GFX_BOTTOM = 1 } GfxScreen;
 #define GFX_BIG_W   4
 #define GFX_BIG_H   6
 
-void gfx_init(void);
+#define GFX_THEME_COUNT TILEART_THEME_COUNT   /* 0 = Midnight Brass (default) */
+
+void gfx_init(int theme);
+/* Switch every colour and the felt pattern on both screens (tools/themes.py). */
+void gfx_set_theme(int theme);
+int gfx_theme(void);
+const char *gfx_theme_name(int theme);
+/* The MAHJ DS title logo on the top screen (TILEART_LOGO_W/H_CELLS cells). */
+void gfx_logo(int col, int row);
 void gfx_begin(void);
 void gfx_end(void);
 

@@ -14,10 +14,6 @@
    and pixel-art tiles into tile maps (gfx.c, copied only when changed).
    Top screen: the table. Bottom (touch) screen: your rack or the card. */
 
-/* Background colours behind the text (15-bit RGB, 0-31 per channel). */
-#define TABLE_BACKDROP RGB15(1, 9, 5)   /* top screen: mahjong-table green */
-#define RACK_BACKDROP  RGB15(3, 4, 12)  /* touch screen: deep blue */
-
 static PrintConsole topConsole;
 static PrintConsole bottomConsole;
 static TextScreen topWant, topShown, bottomWant, bottomShown;
@@ -42,12 +38,11 @@ void render_init(void) {
        screen, the sub engine drives the bottom (touch) screen. */
     consoleInit(&topConsole, 0, BgType_Text4bpp, BgSize_T_256x256, 31, 0, true, true);
     consoleInit(&bottomConsole, 0, BgType_Text4bpp, BgSize_T_256x256, 31, 0, false, true);
-    /* Palette entry 0 is the backdrop seen behind the text on each screen. */
-    BG_PALETTE[0] = TABLE_BACKDROP;
-    BG_PALETTE_SUB[0] = RACK_BACKDROP;
     consoleSelect(&topConsole);    consoleClear();
     consoleSelect(&bottomConsole); consoleClear();
-    gfx_init();                    /* tile and felt layers under the text */
+    /* Tile and felt layers under the text, coloured by the default theme
+       (Midnight Brass); gfx_set_theme also sets the backdrops and text colour. */
+    gfx_init(0);
     scr_clear(&topShown);
     scr_clear(&bottomShown);
 }
@@ -301,10 +296,12 @@ static void draw_rack(const GameState *g) {
         scr_fit(s, 2, 1, 30, g->winning_notation);
         scr_text(s, 19, 1, "Hand value: %d points", g->winning_points);
         scr_text(s, 20, 1, "START: next hand");
+        scr_text(s, 21, 1, "B: main menu");
     } else if (g->phase == PHASE_HAND_OVER) {
         scr_text(s, 1, 1, "WALL GAME");
         scr_text(s, 2, 1, "The wall ran out. No winner.");
         scr_text(s, 19, 1, "START: next hand");
+        scr_text(s, 20, 1, "B: main menu");
     }
     scr_text(s, 22, 1, "Wall %2d  Discards %3d", g->wall_count - g->wall_pos, g->discard_count);
 }
@@ -379,6 +376,60 @@ static void draw_card(const GameState *g) {
     scr_rule(s, 20, '-');
     scr_text(s, 21, 1, "UP/DOWN: hand  L/R: page");
     scr_text(s, 22, 1, "A: details   B: back");
+}
+
+/* ------------------------------------------------------- title and menu */
+
+static void draw_title_top(const TitleMenu *m) {
+    TextScreen *s = &topWant;
+    /* Flower, 1 Dot, 2 Bam, 3 Crak, East, the three Dragons, Joker. */
+    static const int row_faces[] = {TILEART_FACE_FLOWER, 0, 10, 20, TILEART_FACE_EAST,
+        TILEART_FACE_RED_DRAGON, TILEART_FACE_RED_DRAGON + 1, TILEART_FACE_RED_DRAGON + 2,
+        TILEART_FACE_JOKER};
+    int i, n = (int)(sizeof row_faces / sizeof row_faces[0]);
+    scr_clear(s);
+    gfx_logo((32 - TILEART_LOGO_W_CELLS) / 2, 2);
+    scr_center(s, 8, "AMERICAN MAH JONGG");
+    for (i = 0; i < n; ++i)
+        gfx_small_tile((32 - (n * 3 - 1)) / 2 + i * 3, 10, row_faces[i], GFX_PAL_NORMAL);
+    scr_center(s, 14, "Plays the 2026 card");
+    scr_center(s, 15, "You vs. 3 computer players");
+    if ((m->frame / 30) % 2 == 0) scr_center(s, 18, "PRESS START");
+    scr_center(s, 21, "Theme: %s", gfx_theme_name(gfx_theme()));
+}
+
+static void draw_title_menu(const TitleMenu *m) {
+    TextScreen *s = &bottomWant;
+    /* Sample tiles in the theme's colours: plain, cursor and lit faces. */
+    static const int faces[] = {TILEART_FACE_JOKER, 4, TILEART_FACE_RED_DRAGON,
+                                TILEART_FACE_EAST, 16, TILEART_FACE_FLOWER};
+    static const int pals[] = {GFX_PAL_NORMAL, GFX_PAL_CURSOR, GFX_PAL_NORMAL,
+                               GFX_PAL_LIT, GFX_PAL_NORMAL, GFX_PAL_NORMAL};
+    int i;
+    scr_clear(s);
+    scr_center(s, 0, "MAIN MENU");
+    scr_rule(s, 1, '-');
+    scr_text(s, TITLE_ROW_START, 2, "%c START GAME", m->item == TITLE_ITEM_START ? '>' : ' ');
+    scr_text(s, TITLE_ROW_THEME, 2, "%c THEME", m->item == TITLE_ITEM_THEME ? '>' : ' ');
+    if (m->theme_choice == TITLE_SHUFFLE) scr_center(s, TITLE_ROW_THEME + 1, "< Shuffle: new each hand >");
+    else scr_center(s, TITLE_ROW_THEME + 1, "< %s >", gfx_theme_name(m->theme_choice));
+    scr_text(s, TITLE_ROW_BLIND, 2, "%c Blind pass: %s", m->item == TITLE_ITEM_BLIND ? '>' : ' ',
+             m->blind_pass ? "ON" : "OFF");
+    scr_text(s, TITLE_ROW_BLIND + 1, 4, "%s", m->blind_pass ? "Asks on 1st LEFT, 2nd RIGHT"
+                                                             : "No blind-pass question");
+    for (i = 0; i < 6; ++i) gfx_big_tile(4 + i * 4, TITLE_PREVIEW_ROW, faces[i], pals[i]);
+    gfx_ledge(TITLE_PREVIEW_ROW + 6, 3, 28, 9);
+    scr_text(s, 21, 1, "UP/DOWN: choose  L/R: change");
+    scr_text(s, 22, 1, "A or START: play  Touch: tap");
+}
+
+void render_title(const TitleMenu *m) {
+    gfx_begin();
+    draw_title_top(m);
+    draw_title_menu(m);
+    gfx_end();
+    scr_present(&topWant, &topShown, emit_to_console, &topConsole);
+    scr_present(&bottomWant, &bottomShown, emit_to_console, &bottomConsole);
 }
 
 /* Read-only access to the drawn text, for the PC test harness. */

@@ -326,6 +326,7 @@ static void test_ai_kong_call(void) {
 
 static void test_charleston_directions(void) {
     GameState g={0};
+    g.blind_pass_enabled=1;   /* these tests cover the optional blind pass */
     Tile right_tiles[3]={{SUIT_BAMS,5},{SUIT_BAMS,6},{SUIT_BAMS,7}};
     Tile left_tiles[3]={{SUIT_BAMS,1},{SUIT_BAMS,2},{SUIT_BAMS,3}};
     int i;
@@ -360,6 +361,7 @@ static void test_blind_pass(void) {
     int blind;
     for (blind=0; blind<=3; ++blind) {
         GameState g={0};
+        g.blind_pass_enabled=1;   /* these tests cover the optional blind pass */
         Tile incoming[3]={{SUIT_CRACKS,7},{SUIT_CRACKS,8},{SUIT_CRACKS,9}};
         int i, west_before;
         game_new_hand(&g,0xB11Du + (u32)blind);
@@ -387,10 +389,28 @@ static void test_blind_pass(void) {
     }
 }
 
+/* Default table rule: no blind pass. After Across, the first Left asks for 3
+   tiles straight away; same for the last Right of a second Charleston. */
+static void test_no_blind_pass_by_default(void) {
+    GameState g={0};
+    game_new_hand(&g,0xB1D0u);
+    pass_first_three(&g); pass_first_three(&g);
+    assert(g.phase==PHASE_CHARLESTON_LEFT && !g.blind_config && game_pass_target(&g)==3);
+    select_nonjoker_pass(&g,3);
+    assert(g.phase==PHASE_SECOND_DECISION);
+    game_confirm_second_charleston(&g,1);
+    pass_first_three(&g); pass_first_three(&g);
+    assert(g.phase==PHASE_SECOND_RIGHT && !g.blind_config && game_pass_target(&g)==3);
+    select_nonjoker_pass(&g,3);
+    assert(g.phase==PHASE_COURTESY_COUNT && g.rack_count==13);
+    verify_inventory(&g);
+}
+
 static void test_300_deal_soak(void) {
     u32 seed;
     for (seed=1; seed<=300; ++seed) {
         GameState g={0};
+        g.blind_pass_enabled=1;   /* these tests cover the optional blind pass */
         int courtesy=(int)(seed%4);
         game_new_hand(&g,seed*0x9E3779B9u);
         assert(g.phase==PHASE_CHARLESTON_RIGHT);
@@ -447,6 +467,7 @@ static void test_full_wall_soak(void) {
     u32 seed;
     for (seed=1; seed<=100; ++seed) {
         GameState g={0};
+        g.blind_pass_enabled=1;   /* these tests cover the optional blind pass */
         int courtesy=(int)(seed%4), turns=0;
         game_new_hand(&g,seed*0x85EBCA6Bu);
         pass_first_three(&g); pass_first_three(&g);
@@ -545,6 +566,7 @@ static void test_mahjongg_declaration(void) {
 
 int main(int argc, char **argv) {
     GameState g={0};
+    g.blind_pass_enabled=1;   /* these tests cover the optional blind pass */
     if (argc > 1 && strcmp(argv[1],"--ai-only") == 0) {
         test_ai_mahjongg_and_exposure_calls();
         test_ai_kong_call();
@@ -558,6 +580,8 @@ int main(int argc, char **argv) {
     test_ai_joker_exchanges();
     test_charleston_directions();
     test_blind_pass();
+    test_no_blind_pass_by_default();
+    puts("PASS: blind pass is off by default (house rule); passes go straight to choosing 3 tiles.");
     puts("PASS: blind pass of 0-3 tiles forwards incoming tiles unseen; all-3 blind passes at once.");
     puts("PASS: Charleston Right sends South's tiles to West (next in turn); Left sends to East.");
     puts("PASS: verified Mah Jongg on draw / discard, including exposure-aware hands; unsupported hand rejected.");
@@ -903,6 +927,7 @@ int main(int argc, char **argv) {
     }
     {
         GameState optional={0};
+        optional.blind_pass_enabled=1;   /* these tests cover the optional blind pass */
         game_new_hand(&optional,0xA55A1234u);
         pass_first_three(&optional); pass_first_three(&optional);
         /* All three blind: the pass happens as soon as the count is confirmed. */

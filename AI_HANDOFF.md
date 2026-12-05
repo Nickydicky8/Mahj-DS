@@ -1,4 +1,4 @@
-# AI handoff — Mahj DS (v24)
+# AI handoff — Mahj DS (v25)
 
 Read this first when continuing the project in a new session. Verify claims
 against the actual files; this note can lag the code.
@@ -17,16 +17,25 @@ against the actual files; this note can lag the code.
 - Repository: https://github.com/Nickydicky8/Mahj-DS (public; the user chose
   this and is fine with it). Do not add card scans or images back in.
 
-## 2. Status at v24
+## 2. Status at v25
 - Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
   optional second Charleston Left/Across/Right, blind passes on first Left and
-  last Right, then optional courtesy pass; Jokers never passable; Flowers are
+  last Right only when `blind_pass_enabled` (menu option, default OFF - the
+  user's house rule skips them), then optional courtesy pass; Jokers never passable; Flowers are
   ordinary tiles; turns; claims (Mah Jongg beats exposure, then next-in-turn
   priority); Pung/Kong/Quint/Sextet calls with Jokers; Joker exchanges from any
   seat's exposures; verified Mah Jongg on self-draw or discard; basic AI that
   calls, exchanges and declares.
 - Card: all 55 rows / 73 alternatives enabled, 1,589 concrete patterns.
-- Display: two text consoles (table on top, rack on the touch screen).
+- Display: text consoles over pixel-art tile and felt layers (gfx.c). The app
+  opens on a title screen / main menu (title.c, render_title): START GAME,
+  THEME (10 themes or Shuffle = new theme each hand), Blind pass ON/OFF.
+  B after a hand returns to the menu. Settings are not saved yet.
+- Themes: `tools/themes.py` (Midnight Brass first = default, the user's
+  favourite). A theme = palettes for banks 1-5, the console text colour
+  (index 15 of every bank; the game prints no ANSI colour codes), backdrops
+  and one of 9 felt patterns per screen. `gfx_set_theme()` rewrites those only.
+- User verdict: v23 "great, couldn't find bugs"; v24 tiles "look great".
 - Tests: `sh tests/run_host_tests.sh` and `sh tests/run_sanitizers.sh` pass.
   The host suite links the WHOLE game (incl. main/input/render) against
   `tests/stubs/nds_stub.c` and runs the real main loop for 60,000 frames of
@@ -61,6 +70,8 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
   the game names every discard and validates every exposure and declaration.
   They are deferred; possibly an optional "table practice" mode later.
 - The scanned card viewer is gone; show the card with game graphics instead.
+- Blind pass: the user's table skips it, so it is OFF by default (menu option).
+- Themes: keep all 10 selectable plus Shuffle; Midnight Brass is the default.
 
 ## 6. Build facts
 - Toolchain: **BlocksDS** (since v21), Docker image `skylyrac/blocksds:slim-latest`.
@@ -107,7 +118,7 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
 - Not yet verified by the user: whether the BlocksDS ROM boots in DraStic/melonDS.
 
 ## 7. Known simplifications and risks
-- Blind pass (v24): South picks N (0-3); N of the tiles arriving from the
+- Blind pass (v23+, optional since v25): South picks N (0-3); N of the tiles arriving from the
   passing neighbour go straight on unseen (do_pass), South chooses 3-N.
   AI players never blind-pass.
 - Opponent turns are paced in main.c (AI_TURN_FRAMES = 40); game logic itself
@@ -122,9 +133,9 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
   should cache per-turn results on the 67 MHz ARM9.
 
 ## 8. Plan
-1. **Pixel graphics, step 1 (now):** v24 draws tiles (rack, exposures,
-   discards) with generated pixel art. Next: user screenshots; then tile
-   backs for opponents, a graphical card browser, title screen, sound.
+1. **Pixel graphics:** v24 tiles, v25 title screen + 10 themes. Next: user
+   screenshots of v25; then tile backs for opponents, a graphical card
+   browser, saved settings, sound.
 2. **Full game loop:** scoring and payments (section 5), wall game, East
    rotation, running scores, end-of-hand summary and next-hand flow.
 3. **AI:** pick target hands by distance from the current tiles; use them for
@@ -132,8 +143,8 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
    spread work across frames.
 4. **Retro pixel graphics:** step 1 done in v24 (tile art, rack, exposures,
    discards, felt). Still to do: pixel font, card browser with coloured
-   suit groups, opponents' tile backs, touch buttons, hint mode, title screen.
-5. **Polish:** sound (maxmod), title screen, options, saved settings/stats,
+   suit groups, opponents' tile backs, touch buttons, hint mode.
+5. **Polish:** sound (maxmod), saved settings/stats (theme, blind pass),
    real-hardware testing (flashcart, TWiLight Menu++).
 
 ## 9. Engineering rules

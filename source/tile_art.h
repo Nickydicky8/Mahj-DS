@@ -8,12 +8,23 @@
 #define TILEART_BIG_CELLS_PER_FACE  24    /* 32 x 48 px = 4 x 6 cells */
 #define TILEART_SMALL_UI_BASE  229
 #define TILEART_BIG_UI_BASE    913
-#define TILEART_SMALL_CELLS    233
-#define TILEART_BIG_CELLS      917
-#define TILEART_UI_FELT     0
-#define TILEART_UI_LEDGE    1
-#define TILEART_UI_ARROW_L  2
-#define TILEART_UI_ARROW_R  3
+#define TILEART_SMALL_LOGO_BASE 241
+#define TILEART_LOGO_W_CELLS   22
+#define TILEART_LOGO_H_CELLS   5
+#define TILEART_SMALL_CELLS    351
+#define TILEART_BIG_CELLS      925
+#define TILEART_UI_FELT_SPECKLE    0
+#define TILEART_UI_FELT_DIAMOND    1
+#define TILEART_UI_FELT_CHECKER    2
+#define TILEART_UI_FELT_GRID       3
+#define TILEART_UI_FELT_DOTS       4
+#define TILEART_UI_FELT_DIAGONAL   5
+#define TILEART_UI_FELT_WAVES      6
+#define TILEART_UI_FELT_SCANLINE   7
+#define TILEART_UI_FELT_PLAIN      8
+#define TILEART_UI_LEDGE           9
+#define TILEART_UI_ARROW_L         10
+#define TILEART_UI_ARROW_R         11
 #define TILEART_FACE_EAST          27
 #define TILEART_FACE_SOUTH         28
 #define TILEART_FACE_WEST          29
@@ -28,10 +39,16 @@
 
 #define TILEART_BANK_FIRST 1
 #define TILEART_BANK_COUNT 5
+#define TILEART_THEME_COUNT 10
 
-extern const u32 tileart_small[1864];
-extern const u32 tileart_big[7336];
-/* Colours 1-14 of each bank, banks TILEART_BANK_FIRST.. in order. */
-extern const u16 tileart_palette[70];
+extern const u32 tileart_small[2808];
+extern const u32 tileart_big[7400];
+/* Per theme: colours 1-14 of banks 1-5, in order. */
+extern const u16 tileart_theme_palette[TILEART_THEME_COUNT][5 * 14];
+/* Per theme, [0] top screen, [1] bottom screen. */
+extern const u16 tileart_theme_text[TILEART_THEME_COUNT][2];      /* text colour */
+extern const u16 tileart_theme_backdrop[TILEART_THEME_COUNT][2];  /* felt colour */
+extern const u8  tileart_theme_felt[TILEART_THEME_COUNT][2];      /* TILEART_UI_FELT_* */
+extern const char *const tileart_theme_name[TILEART_THEME_COUNT];
 
 #endif

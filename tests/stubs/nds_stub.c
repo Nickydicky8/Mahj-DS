@@ -104,7 +104,7 @@ void stub_check_layers(const char *what) {
 }
 
 /* ---- screens reached, for the summary ---- */
-static const char *const markers[] = {"1ST CHARLESTON", "BLIND PASS", "2ND CHARLESTON?",
+static const char *const markers[] = {"START GAME", "1ST CHARLESTON", "BLIND PASS", "2ND CHARLESTON?",
     "COURTESY PASS", "YOUR TURN: DRAW", "YOUR TURN: DISCARD", "IS PLAYING",
     "CALL THE DISCARD?", "WALL GAME", "MAH JONGG!", "2026 CARD", "HAND CHECK"};
 #define MARKER_COUNT (int)(sizeof markers / sizeof markers[0])
@@ -159,11 +159,21 @@ void swiWaitForVBlank(void) {
 
 /* ---- random input ---- */
 static u32 next_rand(void) { rng = rng * 1664525u + 1013904223u; return rng >> 8; }
+/* Tests can force the keys for the next scanKeys() (then random again). */
+static int forced = 0;
+static u32 forced_keys = 0;
+static int forced_x = 0, forced_y = 0;
+void stub_force_input(u32 keys, int x, int y) { forced = 1; forced_keys = keys; forced_x = x; forced_y = y; }
 void scanKeys(void) {
     static const u32 keys[] = {KEY_A, KEY_A, KEY_A, KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R,
                                KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_START,
                                KEY_SELECT, KEY_TOUCH, KEY_TOUCH, KEY_TOUCH};
-    u32 r = next_rand();
+    u32 r;
+    if (forced) {
+        forced = 0; down_now = forced_keys; touch_x = forced_x; touch_y = forced_y;
+        return;
+    }
+    r = next_rand();
     down_now = (r % 3u == 0) ? keys[(r >> 4) % (sizeof keys / sizeof keys[0])] : 0;
     touch_x = (int)(next_rand() % 256u);
     touch_y = (int)(next_rand() % 192u);

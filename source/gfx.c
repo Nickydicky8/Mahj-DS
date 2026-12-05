@@ -12,6 +12,8 @@
 static u16 want[2][MAP_ENTRIES];
 static u16 shown[2][MAP_ENTRIES];
 static int bg_tiles[2] = {-1, -1};
+static int bg_felt[2] = {-1, -1};
+static int current_theme = 0;
 
 static inline u16 entry(int cell, int pal) { return (u16)((cell & 0x3FF) | (pal << 12)); }
 
@@ -23,10 +25,8 @@ static void vram_copy16(u16 *dst, const u16 *src, int count) {
     for (i = 0; i < count; ++i) d[i] = src[i];
 }
 
-static void load_screen(int screen, const u32 *cells, int cell_count, int ui_base, int felt_pal) {
-    int bg, felt, i;
-    u16 *pal = screen == GFX_TOP ? BG_PALETTE : BG_PALETTE_SUB;
-    static u16 felt_map[MAP_ENTRIES];
+static void load_screen(int screen, const u32 *cells, int cell_count) {
+    int bg, felt;
     if (screen == GFX_TOP) {
         bg = bgInit(1, BgType_Text4bpp, BgSize_T_256x256, MAP_BASE_TILES, TILE_BASE);
         felt = bgInit(2, BgType_Text4bpp, BgSize_T_256x256, MAP_BASE_FELT, TILE_BASE);
@@ -37,20 +37,59 @@ static void load_screen(int screen, const u32 *cells, int cell_count, int ui_bas
     bgSetPriority(bg, 1);
     bgSetPriority(felt, 2);
     vram_copy16(bgGetGfxPtr(bg), (const u16 *)cells, cell_count * 16);
-    /* Colours 1-14 of each bank; colour 15 is left to the text console. */
-    for (i = 0; i < TILEART_BANK_COUNT * 14; ++i)
-        pal[(TILEART_BANK_FIRST + i / 14) * 16 + 1 + i % 14] = tileart_palette[i];
-    for (i = 0; i < MAP_ENTRIES; ++i) felt_map[i] = entry(ui_base + TILEART_UI_FELT, felt_pal);
-    vram_copy16(bgGetMapPtr(felt), felt_map, MAP_ENTRIES);
     memset(want[screen], 0, sizeof want[screen]);
     memset(shown[screen], 0, sizeof shown[screen]);
     vram_copy16(bgGetMapPtr(bg), shown[screen], MAP_ENTRIES);
     bg_tiles[screen] = bg;
+    bg_felt[screen] = felt;
 }
 
-void gfx_init(void) {
-    load_screen(GFX_TOP, tileart_small, TILEART_SMALL_CELLS, TILEART_SMALL_UI_BASE, PAL_FELT_TOP);
-    load_screen(GFX_BOTTOM, tileart_big, TILEART_BIG_CELLS, TILEART_BIG_UI_BASE, PAL_FELT_BOTTOM);
+void gfx_init(int theme) {
+    load_screen(GFX_TOP, tileart_small, TILEART_SMALL_CELLS);
+    load_screen(GFX_BOTTOM, tileart_big, TILEART_BIG_CELLS);
+    gfx_set_theme(theme);
+}
+
+/* A theme is only colours and a felt pattern: the art cells never change, so
+   switching rewrites 2 x 5 palette banks, the backdrops, the text colour and
+   the two felt maps (about 4 KB of writes, well inside one frame). */
+void gfx_set_theme(int theme) {
+    static u16 felt_map[MAP_ENTRIES];
+    int screen, i;
+    if (theme < 0 || theme >= TILEART_THEME_COUNT) theme = 0;
+    current_theme = theme;
+    for (screen = 0; screen < 2; ++screen) {
+        u16 *pal = screen == GFX_TOP ? BG_PALETTE : BG_PALETTE_SUB;
+        int ui_base = screen == GFX_TOP ? TILEART_SMALL_UI_BASE : TILEART_BIG_UI_BASE;
+        int felt_pal = screen == GFX_TOP ? PAL_FELT_TOP : PAL_FELT_BOTTOM;
+        /* Colours 1-14 of banks 1-5 are the art. */
+        for (i = 0; i < TILEART_BANK_COUNT * 14; ++i)
+            pal[(TILEART_BANK_FIRST + i / 14) * 16 + 1 + i % 14] = tileart_theme_palette[theme][i];
+        /* Colour 15 of every bank is console text (the game prints no colour
+           codes, so every bank's text colour is set to the theme's). */
+        for (i = 0; i < 16; ++i) pal[i * 16 + 15] = tileart_theme_text[theme][screen];
+        pal[0] = tileart_theme_backdrop[theme][screen];
+        if (bg_felt[screen] < 0) continue;
+        for (i = 0; i < MAP_ENTRIES; ++i)
+            felt_map[i] = entry(ui_base + tileart_theme_felt[theme][screen], felt_pal);
+        vram_copy16(bgGetMapPtr(bg_felt[screen]), felt_map, MAP_ENTRIES);
+    }
+}
+
+int gfx_theme(void) { return current_theme; }
+const char *gfx_theme_name(int theme) {
+    return (theme >= 0 && theme < TILEART_THEME_COUNT) ? tileart_theme_name[theme] : "";
+}
+
+void gfx_logo(int col, int row) {
+    int x, y;
+    for (y = 0; y < TILEART_LOGO_H_CELLS; ++y)
+        for (x = 0; x < TILEART_LOGO_W_CELLS; ++x) {
+            int c = col + x, r = row + y;
+            if (c < 0 || c >= 32 || r < 0 || r >= 24) continue;
+            want[GFX_TOP][r * 32 + c] =
+                entry(TILEART_SMALL_LOGO_BASE + y * TILEART_LOGO_W_CELLS + x, GFX_PAL_NORMAL);
+        }
 }
 
 void gfx_begin(void) {

@@ -6,10 +6,11 @@ Every tile face is drawn here, pixel by pixel, on a 16 x 24 canvas using a
 
   source/tile_art.h, source/tile_art.c
       4bpp DS tile data (8x8-pixel cells) for two sets:
-        small  16 x 24 faces (2 x 3 cells) for the top screen
+        small  16 x 24 faces (2 x 3 cells) for the top screen, plus the
+               MAHJ DS title logo
         big    32 x 48 faces (4 x 6 cells, every pixel doubled) for the rack
-      plus a few interface cells (felt, rack ledge, cursor arrow) and the
-      palettes.
+      plus interface cells (felt patterns, rack ledge, cursor arrow) and the
+      palettes of every theme in tools/themes.py.
 
 Pure Python (no Pillow needed) so GitHub can check the C files are current:
     python3 tools/build_tile_art.py            # regenerate
@@ -20,6 +21,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from themes import THEMES, FELT_PATTERNS, felt_cell  # noqa: E402
 W, H = 16, 24
 
 # ----------------------------------------------------------------- palettes
@@ -263,9 +266,7 @@ FACE_NAMES = ([f"{n} Dot" for n in range(1, 10)] + [f"{n} Bam" for n in range(1,
 
 # --------------------------------------------------------- interface cells
 def ui_cells():
-    felt = [[U_FELT] * 8 for _ in range(8)]
-    for x, y in [(1, 1), (5, 2), (3, 5), (7, 6), (0, 4), (6, 0)]:
-        felt[y][x] = U_FELTLT
+    felts = [[[U_FELTLT if v else U_FELT for v in row] for row in felt_cell(p)] for p in FELT_PATTERNS]
     ledge = [[U_WOODHI] * 8] + [[U_WOODLT] * 8] + [[U_WOOD] * 8 for _ in range(3)] + \
             [[U_WOODDK] * 8] + [[T] * 8 for _ in range(2)]
     for x in (2, 6):
@@ -283,8 +284,57 @@ def ui_cells():
                     elif ch == '@':
                         a[y][x] = U_ARROWDK
         return a
-    return [felt, ledge, arrow(0), arrow(1)]
-UI_NAMES = ["FELT", "LEDGE", "ARROW_L", "ARROW_R"]
+    return felts + [ledge, arrow(0), arrow(1)]
+UI_NAMES = ["FELT_" + p.upper() for p in FELT_PATTERNS] + ["LEDGE", "ARROW_L", "ARROW_R"]
+
+# ------------------------------------------------------------------- logo
+LOGO_GLYPHS = {
+    'M': ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+    'A': [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    'H': ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    'J': BIG['J'], 'S': BIG['S'],
+    'D': ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+}
+LOGO_SCALE = 4
+
+def logo():
+    """'MAHJ DS' in chunky 4x-scaled letters: gold fill, cream top highlight,
+    dark outline and drop shadow. Uses tile colour slots, so it follows the theme."""
+    text, gap, space = "MAHJ DS", 4, 12
+    widths = [space if ch == ' ' else 5 * LOGO_SCALE for ch in text]
+    content = sum(widths) + gap * (len(text) - 1) + 3      # + outline and shadow
+    w = (content + 4 + 15) // 16 * 16                     # even cell count: centres on the screen
+    h = 7 * LOGO_SCALE + 6
+    h = (h + 7) // 8 * 8
+    fill = [[False] * w for _ in range(h)]
+    x0 = (w - content) // 2 + 1
+    for ch, cw in zip(text, widths):
+        if ch != ' ':
+            for gy, row in enumerate(LOGO_GLYPHS[ch]):
+                for gx, v in enumerate(row):
+                    if v == '#':
+                        for yy in range(LOGO_SCALE):
+                            for xx in range(LOGO_SCALE):
+                                fill[2 + gy * LOGO_SCALE + yy][x0 + gx * LOGO_SCALE + xx] = True
+        x0 += cw + gap
+    c = [[T] * w for _ in range(h)]
+    for y in range(h):          # drop shadow, 2 px down-right
+        for x in range(w):
+            if y >= 2 and x >= 2 and fill[y - 2][x - 2]:
+                c[y][x] = OUT
+    for y in range(h):          # outline
+        for x in range(w):
+            if not fill[y][x] and any(0 <= y + dy < h and 0 <= x + dx < w and fill[y + dy][x + dx]
+                                      for dy in (-1, 0, 1) for dx in (-1, 0, 1)):
+                c[y][x] = OUT
+    for y in range(h):          # body with a highlight on top edges
+        for x in range(w):
+            if fill[y][x]:
+                c[y][x] = FACE if (y == 0 or not fill[y - 1][x]) else GOLD
+    return c
+
+LOGO = logo()
+LOGO_W_CELLS, LOGO_H_CELLS = len(LOGO[0]) // 8, len(LOGO) // 8
 
 # ------------------------------------------------------------- 4bpp packing
 def cells_of(canvas, scale):
@@ -311,7 +361,23 @@ def build_set(scale):
     for face in FACES:
         cells += cells_of(face, scale)
     cells += ui_cells()
+    if scale == 1:                                  # the logo lives on the top screen
+        cells += cells_of(LOGO, 1)
     return cells
+
+SLOTS = ["OUT", "FACE", "SHADE", "SIDE", "BACK", "BACKDK", "BLUE", "RED", "GREEN", "GREENDK",
+         "NAVY", "PINK", "GOLD", "SKY"]
+
+def theme_banks(th):
+    """The five palette banks of a theme: 1 tiles, 2 cursor, 3 lit, 4/5 interface."""
+    base = {i + 1: th["tile"][s] for i, s in enumerate(SLOTS)}
+    cur = dict(base); cur[FACE], cur[SHADE], cur[SIDE] = th["cursor"]
+    lit = dict(base); lit[FACE], lit[SHADE], lit[SIDE] = th["lit"]
+    def ui(felt):
+        w = th["wood"]
+        return {U_WOODDK: w[0], U_WOOD: w[1], U_WOODLT: w[2], U_WOODHI: w[3],
+                U_FELT: felt[0], U_FELTLT: felt[1], U_ARROW: th["arrow"][0], U_ARROWDK: th["arrow"][1]}
+    return {1: base, 2: cur, 3: lit, 4: ui(th["felt_top"]), 5: ui(th["felt_bottom"])}
 
 def rgb15(r, g, b):
     return (r >> 3) | ((g >> 3) << 5) | ((b >> 3) << 10)
@@ -326,6 +392,7 @@ def c_words(name, cells):
 def generate():
     small, big = build_set(1), build_set(2)
     n_faces = len(FACES)
+    ui_base_small = 1 + n_faces * 6
     header = f"""#ifndef MAHJDS_TILE_ART_H
 #define MAHJDS_TILE_ART_H
 /* Generated by tools/build_tile_art.py - do not edit by hand. */
@@ -334,33 +401,50 @@ def generate():
 #define TILEART_FACE_COUNT     {n_faces}
 #define TILEART_SMALL_CELLS_PER_FACE 6    /* 16 x 24 px = 2 x 3 cells */
 #define TILEART_BIG_CELLS_PER_FACE  24    /* 32 x 48 px = 4 x 6 cells */
-#define TILEART_SMALL_UI_BASE  {1 + n_faces * 6}
+#define TILEART_SMALL_UI_BASE  {ui_base_small}
 #define TILEART_BIG_UI_BASE    {1 + n_faces * 24}
+#define TILEART_SMALL_LOGO_BASE {ui_base_small + len(UI_NAMES)}
+#define TILEART_LOGO_W_CELLS   {LOGO_W_CELLS}
+#define TILEART_LOGO_H_CELLS   {LOGO_H_CELLS}
 #define TILEART_SMALL_CELLS    {len(small)}
 #define TILEART_BIG_CELLS      {len(big)}
-""" + "".join(f"#define TILEART_UI_{n:<8} {i}\n" for i, n in enumerate(UI_NAMES)) + \
+""" + "".join(f"#define TILEART_UI_{n:<15} {i}\n" for i, n in enumerate(UI_NAMES)) + \
     "".join(f"#define TILEART_FACE_{n.upper().replace(' ', '_'):<13} {i}\n"
             for i, n in enumerate(FACE_NAMES) if not n[0].isdigit()) + f"""
-#define TILEART_BANK_FIRST {min(BANKS)}
-#define TILEART_BANK_COUNT {len(BANKS)}
+#define TILEART_BANK_FIRST 1
+#define TILEART_BANK_COUNT 5
+#define TILEART_THEME_COUNT {len(THEMES)}
 
 extern const u32 tileart_small[{len(small) * 8}];
 extern const u32 tileart_big[{len(big) * 8}];
-/* Colours 1-14 of each bank, banks TILEART_BANK_FIRST.. in order. */
-extern const u16 tileart_palette[{len(BANKS) * 14}];
+/* Per theme: colours 1-14 of banks 1-5, in order. */
+extern const u16 tileart_theme_palette[TILEART_THEME_COUNT][5 * 14];
+/* Per theme, [0] top screen, [1] bottom screen. */
+extern const u16 tileart_theme_text[TILEART_THEME_COUNT][2];      /* text colour */
+extern const u16 tileart_theme_backdrop[TILEART_THEME_COUNT][2];  /* felt colour */
+extern const u8  tileart_theme_felt[TILEART_THEME_COUNT][2];      /* TILEART_UI_FELT_* */
+extern const char *const tileart_theme_name[TILEART_THEME_COUNT];
 
 #endif
 """
-    pal = []
-    for b in sorted(BANKS):
-        for i in range(1, 15):
-            pal.append(rgb15(*BANKS[b].get(i, (0, 0, 0))))
+    pal_rows, text_rows, back_rows, felt_rows, names = [], [], [], [], []
+    for th in THEMES:
+        b = theme_banks(th)
+        vals = [rgb15(*b[bank].get(i, (0, 0, 0))) for bank in range(1, 6) for i in range(1, 15)]
+        pal_rows.append("    {" + ", ".join(f"0x{v:04X}" for v in vals) + "},")
+        text_rows.append(f"    {{0x{rgb15(*th['text_top']):04X}, 0x{rgb15(*th['text_bottom']):04X}}},")
+        back_rows.append(f"    {{0x{rgb15(*th['felt_top'][0]):04X}, 0x{rgb15(*th['felt_bottom'][0]):04X}}},")
+        felt_rows.append(f"    {{{FELT_PATTERNS.index(th['pattern_top'])}, {FELT_PATTERNS.index(th['pattern_bottom'])}}},"
+                         f"  /* {th['name']} */")
+        names.append(f'    "{th["name"]}",')
     body_c = ("/* Generated by tools/build_tile_art.py - do not edit by hand. */\n"
               '#include "tile_art.h"\n\n' + c_words("tileart_small", small) + "\n" +
               c_words("tileart_big", big) + "\n" +
-              f"const u16 tileart_palette[{len(pal)}] = {{\n" +
-              "\n".join("    " + ", ".join(f"0x{v:04X}" for v in pal[i:i + 14]) + ","
-                        for i in range(0, len(pal), 14)) + "\n};\n")
+              "const u16 tileart_theme_palette[TILEART_THEME_COUNT][5 * 14] = {\n" + "\n".join(pal_rows) + "\n};\n\n" +
+              "const u16 tileart_theme_text[TILEART_THEME_COUNT][2] = {\n" + "\n".join(text_rows) + "\n};\n\n" +
+              "const u16 tileart_theme_backdrop[TILEART_THEME_COUNT][2] = {\n" + "\n".join(back_rows) + "\n};\n\n" +
+              "const u8 tileart_theme_felt[TILEART_THEME_COUNT][2] = {\n" + "\n".join(felt_rows) + "\n};\n\n" +
+              "const char *const tileart_theme_name[TILEART_THEME_COUNT] = {\n" + "\n".join(names) + "\n};\n")
     return header, body_c
 
 def preview(path):

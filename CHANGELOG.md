@@ -1,5 +1,29 @@
 # Changelog
 
+## v25 — title screen, 10 themes, blind pass off (2026-12-05)
+
+- **Title screen.** Top: a pixel-art MAHJ DS logo, a row of tiles and a
+  blinking PRESS START. Bottom: the main menu - START GAME, THEME, Blind pass.
+  D-pad Up/Down chooses a line, Left/Right (or L/R) changes it, A or START
+  plays; tapping works too (left/right half of the theme line steps back or
+  forward). Sample tiles under the menu show the theme, including the yellow
+  cursor tile and a pale-blue lit tile.
+- **All 10 themes in the game**, switched live from the menu: Midnight Brass
+  (default), Classic Parlor, Pocket Mono, Jade Palace, Neon Arcade, Palm Beach,
+  Butterscotch Bakelite, Mid-Century Modern, Seaside, Night High-Contrast.
+  **Shuffle** picks a different theme for every hand (the menu previews them
+  in turn). A theme changes only colours and the felt pattern, so switching is
+  instant. Defined once in `tools/themes.py`; `tools/build_tile_art.py` turns
+  them into palettes, text colours and nine felt patterns in `tile_art.c`.
+- **Blind pass is off by default** (house rule): the first Left and last Right
+  go straight to choosing 3 tiles. Turn "Blind pass: ON" in the menu to get
+  the 0-3 blind question back.
+- After a hand ends, **B returns to the main menu** (START still deals the next hand).
+- Settings last until the DS is switched off (no save file yet).
+- Tests: every theme's palettes; the menu in every theme and state (layout,
+  keys, touch, Shuffle never repeats the current theme, blind pass default
+  off); the random 60,000-frame game now starts from the title screen.
+
 ## v24 — retro pixel-art tiles (2026-12-05)
 
 - All 38 tile faces drawn as 16 x 24 pixel art by `tools/build_tile_art.py`
