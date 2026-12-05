@@ -23,6 +23,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from themes import THEMES, FELT_PATTERNS, felt_cell  # noqa: E402
+import scene_sakura  # noqa: E402
+import portraits  # noqa: E402
 W, H = 16, 24
 
 # ----------------------------------------------------------------- palettes
@@ -81,6 +83,9 @@ BIG = {  # 5 x 7 main glyphs
     'W': ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
     'S': [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
     'J': ["..###", "...#.", "...#.", "...#.", "#..#.", "#..#.", ".##.."],
+    'F': ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+    'D': ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+    '0': [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],
 }
 WAN = [  # red "character" mark on the Crak tiles (stylised)
     "#.#..#.#",
@@ -265,8 +270,10 @@ FACE_NAMES = ([f"{n} Dot" for n in range(1, 10)] + [f"{n} Bam" for n in range(1,
               "Red Dragon", "Green Dragon", "White Dragon", "Flower", "Joker", "Back", "Empty"])
 
 # --------------------------------------------------------- interface cells
+def felt_cells():
+    return [[[U_FELTLT if v else U_FELT for v in row] for row in felt_cell(p)] for p in FELT_PATTERNS]
+
 def ui_cells():
-    felts = [[[U_FELTLT if v else U_FELT for v in row] for row in felt_cell(p)] for p in FELT_PATTERNS]
     ledge = [[U_WOODHI] * 8] + [[U_WOODLT] * 8] + [[U_WOOD] * 8 for _ in range(3)] + \
             [[U_WOODDK] * 8] + [[T] * 8 for _ in range(2)]
     for x in (2, 6):
@@ -284,8 +291,99 @@ def ui_cells():
                     elif ch == '@':
                         a[y][x] = U_ARROWDK
         return a
-    return felts + [ledge, arrow(0), arrow(1)]
-UI_NAMES = ["FELT_" + p.upper() for p in FELT_PATTERNS] + ["LEDGE", "ARROW_L", "ARROW_R"]
+    return [ledge, arrow(0), arrow(1)]
+UI_NAMES = ["LEDGE", "ARROW_L", "ARROW_R"]
+
+# ------------------------------------------------------- card list glyphs
+# The 2026 card's hands are drawn as coloured characters on a cream strip, like
+# the printed card: colour 0 = no suit (dark ink), 1/2/3 = the three printed
+# suit colours (green, red, blue - the theme's Bam, Crak and Dot colours).
+CARD_CHARS = "0123456789DEFNSW"
+CARD_INKS = [OUT, GREEN, RED, BLUE]
+
+def card_cells():
+    cells = []
+    for ink in CARD_INKS:
+        for ch in CARD_CHARS:
+            c = [[FACE] * 8 for _ in range(8)]
+            for y, row in enumerate(BIG[ch]):
+                for x, v in enumerate(row):
+                    if v == '#':
+                        c[y + 1][x + 1] = ink
+            cells.append(c)
+    blank = [[FACE] * 8 for _ in range(8)]
+    left = [row[:] for row in blank]
+    right = [row[:] for row in blank]
+    for y, x in [(0, 0), (0, 1), (1, 0), (7, 0), (7, 1), (6, 0)]:
+        left[y][x] = T
+        right[y][7 - x] = T
+    return cells + [blank, left, right]
+
+# ---------------------------------------------------------------- portraits
+def portrait_cells():
+    out = []
+    for art in portraits.PORTRAITS:
+        canvas = [[0 if ch == '.' else portraits.PALETTE[ch][0] for ch in row] for row in art]
+        out += cells_of(canvas, 1)
+    return out
+
+PORTRAIT_PALETTE = [None] * 15
+for _key, (_index, _colour) in portraits.PALETTE.items():
+    PORTRAIT_PALETTE[_index] = _colour
+
+# ------------------------------------------------------- painted scenes
+SCENE_BANK_FIRST, SCENE_BANK_COUNT = 7, 8
+
+def build_scene(images, cell_base):
+    """Turn full-screen RGB pictures into 4bpp cells, palette banks 7-14 and
+    one tile map per picture. Each 8x8 cell uses one bank of 14 colours."""
+    grids = []
+    for img in images:
+        grid = []
+        for cy in range(24):
+            for cx in range(32):
+                grid.append(tuple(rgb15(*img[cy * 8 + y][cx * 8 + x]) for y in range(8) for x in range(8)))
+        grids.append(grid)
+    sets = sorted({frozenset(cell) for grid in grids for cell in grid}, key=lambda c: (-len(c), sorted(c)))
+    banks = []
+    for cs in sets:
+        if any(cs <= b for b in banks):
+            continue
+        fits = [b for b in banks if len(b | cs) <= 14]
+        if fits:
+            best = min(fits, key=lambda b: (len(b | cs) - len(b), sorted(b)))
+            best |= cs
+        elif len(banks) < SCENE_BANK_COUNT and len(cs) <= 14:
+            banks.append(set(cs))
+        else:
+            raise SystemExit(f"scene needs more than {SCENE_BANK_COUNT} palette banks of 14 colours")
+    banks = [sorted(b) for b in banks]
+    cells, index, maps = [], {}, []
+    for grid in grids:
+        m = []
+        for cell in grid:
+            bank = next(i for i, b in enumerate(banks) if set(cell) <= set(b))
+            px = tuple(banks[bank].index(v) + 1 for v in cell)
+            if px not in index:
+                index[px] = len(cells)
+                cells.append([list(px[y * 8:(y + 1) * 8]) for y in range(8)])
+            m.append((cell_base + index[px]) | ((SCENE_BANK_FIRST + bank) << 12))
+        maps.append(m)
+    palette = []
+    for b in range(SCENE_BANK_COUNT):
+        colours = banks[b] if b < len(banks) else []
+        palette += colours + [0] * (14 - len(colours))
+    return cells, maps, palette
+
+def bg_cells_and_scenes():
+    """BG2 (the back layer) has its own cells: transparent, the felt patterns,
+    then the painted scene of that screen."""
+    base = 1 + len(FELT_PATTERNS)
+    top_cells, top_maps, top_pal = build_scene(
+        [scene_sakura.top_scene(True), scene_sakura.top_scene(False)], base)
+    bot_cells, bot_maps, bot_pal = build_scene([scene_sakura.bottom_scene()], base)
+    lead = [[[T] * 8 for _ in range(8)]] + felt_cells()
+    return (lead + top_cells, top_maps, top_pal), (lead + bot_cells, bot_maps, bot_pal)
 
 # ------------------------------------------------------------------- logo
 LOGO_GLYPHS = {
@@ -361,8 +459,10 @@ def build_set(scale):
     for face in FACES:
         cells += cells_of(face, scale)
     cells += ui_cells()
-    if scale == 1:                                  # the logo lives on the top screen
+    if scale == 1:      # the logo, card glyphs and portraits live on the top screen
         cells += cells_of(LOGO, 1)
+        cells += card_cells()
+        cells += portrait_cells()
     return cells
 
 SLOTS = ["OUT", "FACE", "SHADE", "SIDE", "BACK", "BACKDK", "BLUE", "RED", "GREEN", "GREENDK",
@@ -389,10 +489,19 @@ def c_words(name, cells):
         lines.append("    " + ", ".join(f"0x{w:08X}" for w in words[i:i + 8]) + ",")
     return f"const u32 {name}[{len(words)}] = {{\n" + "\n".join(lines) + "\n};\n"
 
+def c_u16(name, values):
+    lines = ["    " + ", ".join(f"0x{v:04X}" for v in values[i:i + 12]) + "," for i in range(0, len(values), 12)]
+    return f"const u16 {name}[{len(values)}] = {{\n" + "\n".join(lines) + "\n};\n\n"
+
 def generate():
     small, big = build_set(1), build_set(2)
+    (bg_top, top_maps, top_pal), (bg_bot, bot_maps, bot_pal) = bg_cells_and_scenes()
+    assert len(small) <= 1024 and len(big) <= 1024 and len(bg_top) <= 1024 and len(bg_bot) <= 1024
     n_faces = len(FACES)
     ui_base_small = 1 + n_faces * 6
+    logo_base = ui_base_small + len(UI_NAMES)
+    card_base = logo_base + LOGO_W_CELLS * LOGO_H_CELLS
+    portrait_base = card_base + len(CARD_INKS) * len(CARD_CHARS) + 3
     header = f"""#ifndef MAHJDS_TILE_ART_H
 #define MAHJDS_TILE_ART_H
 /* Generated by tools/build_tile_art.py - do not edit by hand. */
@@ -403,7 +512,22 @@ def generate():
 #define TILEART_BIG_CELLS_PER_FACE  24    /* 32 x 48 px = 4 x 6 cells */
 #define TILEART_SMALL_UI_BASE  {ui_base_small}
 #define TILEART_BIG_UI_BASE    {1 + n_faces * 24}
-#define TILEART_SMALL_LOGO_BASE {ui_base_small + len(UI_NAMES)}
+#define TILEART_SMALL_LOGO_BASE {logo_base}
+/* Card list: cell = CARD_BASE + ink * TILEART_CARD_CHAR_COUNT + index of the
+   character in TILEART_CARD_CHARS; then a blank strip cell and two end caps. */
+#define TILEART_SMALL_CARD_BASE {card_base}
+#define TILEART_CARD_CHARS     "{CARD_CHARS}"
+#define TILEART_CARD_CHAR_COUNT {len(CARD_CHARS)}
+#define TILEART_CARD_INK_COUNT {len(CARD_INKS)}
+#define TILEART_CARD_BLANK     (TILEART_SMALL_CARD_BASE + {len(CARD_INKS) * len(CARD_CHARS)})
+#define TILEART_CARD_CAP_L     (TILEART_CARD_BLANK + 1)
+#define TILEART_CARD_CAP_R     (TILEART_CARD_BLANK + 2)
+/* Opponent portraits (deluxe theme): 2 x 3 cells each, palette bank 6. */
+#define TILEART_SMALL_PORTRAIT_BASE {portrait_base}
+#define TILEART_PORTRAIT_NORTH 0
+#define TILEART_PORTRAIT_WEST  1
+#define TILEART_PORTRAIT_EAST  2
+#define TILEART_PORTRAIT_BANK  6
 #define TILEART_LOGO_W_CELLS   {LOGO_W_CELLS}
 #define TILEART_LOGO_H_CELLS   {LOGO_H_CELLS}
 #define TILEART_SMALL_CELLS    {len(small)}
@@ -415,6 +539,25 @@ def generate():
 #define TILEART_BANK_COUNT 5
 #define TILEART_THEME_COUNT {len(THEMES)}
 
+/* Back layer (BG2) cells, one set per screen: 0 transparent, 1 + TILEART_FELT_*
+   the felt patterns, then the deluxe theme's painted scene. */
+""" + "".join(f"#define TILEART_FELT_{n.upper():<9} {i}\n" for i, n in enumerate(FELT_PATTERNS)) + f"""#define TILEART_BG_TOP_CELLS    {len(bg_top)}
+#define TILEART_BG_BOTTOM_CELLS {len(bg_bot)}
+#define TILEART_SCENE_BANK_FIRST {SCENE_BANK_FIRST}
+#define TILEART_SCENE_BANK_COUNT {SCENE_BANK_COUNT}
+extern const u32 tileart_bg_top[{len(bg_top) * 8}];
+extern const u32 tileart_bg_bottom[{len(bg_bot) * 8}];
+/* Scene tile maps (32 x 24 entries, palette bank in the top 4 bits): the top
+   screen with text panels ("game") and without ("plain"), and the touch screen. */
+extern const u16 tileart_scene_top_game[32 * 24];
+extern const u16 tileart_scene_top_plain[32 * 24];
+extern const u16 tileart_scene_bottom[32 * 24];
+/* Colours 1-14 of the scene banks 7-14, per screen. */
+extern const u16 tileart_scene_top_palette[TILEART_SCENE_BANK_COUNT * 14];
+extern const u16 tileart_scene_bottom_palette[TILEART_SCENE_BANK_COUNT * 14];
+extern const u16 tileart_portrait_palette[14];
+extern const u8  tileart_theme_scene[TILEART_THEME_COUNT];   /* 1 = painted scene */
+
 extern const u32 tileart_small[{len(small) * 8}];
 extern const u32 tileart_big[{len(big) * 8}];
 /* Per theme: colours 1-14 of banks 1-5, in order. */
@@ -422,7 +565,7 @@ extern const u16 tileart_theme_palette[TILEART_THEME_COUNT][5 * 14];
 /* Per theme, [0] top screen, [1] bottom screen. */
 extern const u16 tileart_theme_text[TILEART_THEME_COUNT][2];      /* text colour */
 extern const u16 tileart_theme_backdrop[TILEART_THEME_COUNT][2];  /* felt colour */
-extern const u8  tileart_theme_felt[TILEART_THEME_COUNT][2];      /* TILEART_UI_FELT_* */
+extern const u8  tileart_theme_felt[TILEART_THEME_COUNT][2];      /* TILEART_FELT_* */
 extern const char *const tileart_theme_name[TILEART_THEME_COUNT];
 
 #endif
@@ -444,7 +587,14 @@ extern const char *const tileart_theme_name[TILEART_THEME_COUNT];
               "const u16 tileart_theme_text[TILEART_THEME_COUNT][2] = {\n" + "\n".join(text_rows) + "\n};\n\n" +
               "const u16 tileart_theme_backdrop[TILEART_THEME_COUNT][2] = {\n" + "\n".join(back_rows) + "\n};\n\n" +
               "const u8 tileart_theme_felt[TILEART_THEME_COUNT][2] = {\n" + "\n".join(felt_rows) + "\n};\n\n" +
-              "const char *const tileart_theme_name[TILEART_THEME_COUNT] = {\n" + "\n".join(names) + "\n};\n")
+              "const char *const tileart_theme_name[TILEART_THEME_COUNT] = {\n" + "\n".join(names) + "\n};\n\n" +
+              "const u8 tileart_theme_scene[TILEART_THEME_COUNT] = {" +
+              ", ".join("1" if th.get("scene") else "0" for th in THEMES) + "};\n\n" +
+              c_words("tileart_bg_top", bg_top) + "\n" + c_words("tileart_bg_bottom", bg_bot) + "\n" +
+              c_u16("tileart_scene_top_game", top_maps[0]) + c_u16("tileart_scene_top_plain", top_maps[1]) +
+              c_u16("tileart_scene_bottom", bot_maps[0]) +
+              c_u16("tileart_scene_top_palette", top_pal) + c_u16("tileart_scene_bottom_palette", bot_pal) +
+              c_u16("tileart_portrait_palette", [rgb15(*c) for c in PORTRAIT_PALETTE[1:15]]))
     return header, body_c
 
 def preview(path):

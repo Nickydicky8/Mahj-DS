@@ -78,6 +78,14 @@ _THEMES = [
       felt_top=((14,14,16),(14,14,16)), felt_bottom=((10,10,12),(10,10,12)), pattern_top="plain", pattern_bottom="plain",
       wood=((120,90,0),(230,180,0),(255,214,40),(255,240,140)), arrow=((255,255,255),(0,0,0)),
       text_top=(255,255,255), text_bottom=(255,255,255)),
+ dict(key="sakura", name="Sakura Sunset", deluxe=True, scene="sakura",
+      blurb="Deluxe: a painted dusk scene with a cherry tree, pagoda and lake, opponents' portraits and gold-trimmed panels.",
+      tile=dict(OUT=(30,20,40), FACE=(252,246,238), SHADE=(222,206,206), SIDE=(204,170,196), BACK=(66,104,200), BACKDK=(38,62,146),
+                BLUE=(44,86,196), RED=(204,40,64), GREEN=(30,140,84), GREENDK=(18,92,54), NAVY=(40,26,64), PINK=(236,110,164), GOLD=(232,180,70), SKY=(140,176,240)),
+      cursor=((255,232,140),(236,198,90),(214,166,74)), lit=((214,226,255),(170,190,240),(140,158,214)),
+      felt_top=((34,22,68),(50,28,86)), felt_bottom=((54,22,62),(64,26,70)), pattern_top="plain", pattern_bottom="plain",
+      wood=((96,24,44),(160,46,70),(206,92,104),(240,170,156)), arrow=((250,214,120),(110,60,20)),
+      text_top=(255,236,214), text_bottom=(255,236,214)),
 ]
 
 # Midnight Brass first (default), then the rest in their original order.

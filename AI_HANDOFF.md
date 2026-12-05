@@ -1,4 +1,4 @@
-# AI handoff — Mahj DS (v25)
+# AI handoff — Mahj DS (v26)
 
 Read this first when continuing the project in a new session. Verify claims
 against the actual files; this note can lag the code.
@@ -17,7 +17,7 @@ against the actual files; this note can lag the code.
 - Repository: https://github.com/Nickydicky8/Mahj-DS (public; the user chose
   this and is fine with it). Do not add card scans or images back in.
 
-## 2. Status at v25
+## 2. Status at v26
 - Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
   optional second Charleston Left/Across/Right, blind passes on first Left and
   last Right only when `blind_pass_enabled` (menu option, default OFF - the
@@ -29,8 +29,21 @@ against the actual files; this note can lag the code.
 - Card: all 55 rows / 73 alternatives enabled, 1,589 concrete patterns.
 - Display: text consoles over pixel-art tile and felt layers (gfx.c). The app
   opens on a title screen / main menu (title.c, render_title): START GAME,
-  THEME (10 themes or Shuffle = new theme each hand), Blind pass ON/OFF.
+  THEME (11 themes or Shuffle = new theme each hand), Blind pass ON/OFF.
   B after a hand returns to the menu. Settings are not saved yet.
+- Card view (X): drawn on the TOP screen (render.c draw_card) so the rack
+  stays visible on the touch screen. Hands are coloured strips
+  (gfx_card_strip, glyph cells in the small set) using per-character colour
+  codes from `tools/build_card_catalog.py` (notation_colors: '1'/'2'/'3' suit
+  groups A/B/C = green/red/blue = theme GREEN/RED/BLUE, '0' = no suit). The
+  user asked for colours like the printed card and loves the rule text under
+  each hand - keep it.
+- Deluxe theme Sakura Sunset (last in THEMES, `scene="sakura"`): BG2 has its
+  own cells at tile base 4 (felt patterns + scene), scene palettes in banks
+  7-14 (packed by build_scene), portraits on BG1 in bank 6. The top scene has
+  a "game" variant with panels matching the text layout and a "plain" one
+  (title; dimmed to 3/8 behind the card via gfx_scene_view). Changing the top
+  text layout means moving the panels in `tools/scene_sakura.py` too.
 - Themes: `tools/themes.py` (Midnight Brass first = default, the user's
   favourite). A theme = palettes for banks 1-5, the console text colour
   (index 15 of every bank; the game prints no ANSI colour codes), backdrops
@@ -71,7 +84,8 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
   They are deferred; possibly an optional "table practice" mode later.
 - The scanned card viewer is gone; show the card with game graphics instead.
 - Blind pass: the user's table skips it, so it is OFF by default (menu option).
-- Themes: keep all 10 selectable plus Shuffle; Midnight Brass is the default.
+- Themes: keep all 10 colour themes plus the deluxe Sakura Sunset and Shuffle;
+  Midnight Brass is the default. More deluxe (scene) themes may follow.
 
 ## 6. Build facts
 - Toolchain: **BlocksDS** (since v21), Docker image `skylyrac/blocksds:slim-latest`.
@@ -133,9 +147,10 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
   should cache per-turn results on the 67 MHz ARM9.
 
 ## 8. Plan
-1. **Pixel graphics:** v24 tiles, v25 title screen + 10 themes. Next: user
-   screenshots of v25; then tile backs for opponents, a graphical card
-   browser, saved settings, sound.
+1. **Pixel graphics:** v24 tiles, v25 title screen + 10 themes, v26 deluxe
+   theme + colour card on top. Next: user
+   screenshots of v26 (deluxe theme, card on top); then touch buttons,
+   opponents' tile backs, saved settings, sound.
 2. **Full game loop:** scoring and payments (section 5), wall game, East
    rotation, running scores, end-of-hand summary and next-hand flow.
 3. **AI:** pick target hands by distance from the current tiles; use them for

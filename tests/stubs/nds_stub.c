@@ -55,7 +55,7 @@ void consolePrintString(const char *str) {
 }
 
 /* ---- emulated background layers: 8 slots of tile data + map ---- */
-static u16 bg_gfx[8][16 * 1024];
+static u16 bg_gfx[8][32 * 1024];
 static u16 bg_map[8][32 * 32];
 static int bg_count = 0, bg_priority[8];
 static int new_bg(int layer, int mapBase, int tileBase, int sub) {
@@ -88,7 +88,7 @@ void stub_check_layers(const char *what) {
                 u16 e = map[row * 32 + col];
                 int cell = e & 0x3FF, pal = e >> 12;
                 if (e == 0) continue;
-                if (cell >= gfx_debug_cell_count((GfxScreen)screen) || pal < 1 || pal > 5) {
+                if (cell >= gfx_debug_cell_count((GfxScreen)screen) || pal < 1 || pal > 6) {
                     fprintf(stderr, "FAIL (%s): %s screen cell (%d,%d) has bad tile entry 0x%04X\n",
                             what, screen ? "bottom" : "top", col, row, e);
                     exit(1);

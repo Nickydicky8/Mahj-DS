@@ -8,23 +8,29 @@
 #define TILEART_BIG_CELLS_PER_FACE  24    /* 32 x 48 px = 4 x 6 cells */
 #define TILEART_SMALL_UI_BASE  229
 #define TILEART_BIG_UI_BASE    913
-#define TILEART_SMALL_LOGO_BASE 241
+#define TILEART_SMALL_LOGO_BASE 232
+/* Card list: cell = CARD_BASE + ink * TILEART_CARD_CHAR_COUNT + index of the
+   character in TILEART_CARD_CHARS; then a blank strip cell and two end caps. */
+#define TILEART_SMALL_CARD_BASE 342
+#define TILEART_CARD_CHARS     "0123456789DEFNSW"
+#define TILEART_CARD_CHAR_COUNT 16
+#define TILEART_CARD_INK_COUNT 4
+#define TILEART_CARD_BLANK     (TILEART_SMALL_CARD_BASE + 64)
+#define TILEART_CARD_CAP_L     (TILEART_CARD_BLANK + 1)
+#define TILEART_CARD_CAP_R     (TILEART_CARD_BLANK + 2)
+/* Opponent portraits (deluxe theme): 2 x 3 cells each, palette bank 6. */
+#define TILEART_SMALL_PORTRAIT_BASE 409
+#define TILEART_PORTRAIT_NORTH 0
+#define TILEART_PORTRAIT_WEST  1
+#define TILEART_PORTRAIT_EAST  2
+#define TILEART_PORTRAIT_BANK  6
 #define TILEART_LOGO_W_CELLS   22
 #define TILEART_LOGO_H_CELLS   5
-#define TILEART_SMALL_CELLS    351
-#define TILEART_BIG_CELLS      925
-#define TILEART_UI_FELT_SPECKLE    0
-#define TILEART_UI_FELT_DIAMOND    1
-#define TILEART_UI_FELT_CHECKER    2
-#define TILEART_UI_FELT_GRID       3
-#define TILEART_UI_FELT_DOTS       4
-#define TILEART_UI_FELT_DIAGONAL   5
-#define TILEART_UI_FELT_WAVES      6
-#define TILEART_UI_FELT_SCANLINE   7
-#define TILEART_UI_FELT_PLAIN      8
-#define TILEART_UI_LEDGE           9
-#define TILEART_UI_ARROW_L         10
-#define TILEART_UI_ARROW_R         11
+#define TILEART_SMALL_CELLS    427
+#define TILEART_BIG_CELLS      916
+#define TILEART_UI_LEDGE           0
+#define TILEART_UI_ARROW_L         1
+#define TILEART_UI_ARROW_R         2
 #define TILEART_FACE_EAST          27
 #define TILEART_FACE_SOUTH         28
 #define TILEART_FACE_WEST          29
@@ -39,16 +45,44 @@
 
 #define TILEART_BANK_FIRST 1
 #define TILEART_BANK_COUNT 5
-#define TILEART_THEME_COUNT 10
+#define TILEART_THEME_COUNT 11
 
-extern const u32 tileart_small[2808];
-extern const u32 tileart_big[7400];
+/* Back layer (BG2) cells, one set per screen: 0 transparent, 1 + TILEART_FELT_*
+   the felt patterns, then the deluxe theme's painted scene. */
+#define TILEART_FELT_SPECKLE   0
+#define TILEART_FELT_DIAMOND   1
+#define TILEART_FELT_CHECKER   2
+#define TILEART_FELT_GRID      3
+#define TILEART_FELT_DOTS      4
+#define TILEART_FELT_DIAGONAL  5
+#define TILEART_FELT_WAVES     6
+#define TILEART_FELT_SCANLINE  7
+#define TILEART_FELT_PLAIN     8
+#define TILEART_BG_TOP_CELLS    409
+#define TILEART_BG_BOTTOM_CELLS 65
+#define TILEART_SCENE_BANK_FIRST 7
+#define TILEART_SCENE_BANK_COUNT 8
+extern const u32 tileart_bg_top[3272];
+extern const u32 tileart_bg_bottom[520];
+/* Scene tile maps (32 x 24 entries, palette bank in the top 4 bits): the top
+   screen with text panels ("game") and without ("plain"), and the touch screen. */
+extern const u16 tileart_scene_top_game[32 * 24];
+extern const u16 tileart_scene_top_plain[32 * 24];
+extern const u16 tileart_scene_bottom[32 * 24];
+/* Colours 1-14 of the scene banks 7-14, per screen. */
+extern const u16 tileart_scene_top_palette[TILEART_SCENE_BANK_COUNT * 14];
+extern const u16 tileart_scene_bottom_palette[TILEART_SCENE_BANK_COUNT * 14];
+extern const u16 tileart_portrait_palette[14];
+extern const u8  tileart_theme_scene[TILEART_THEME_COUNT];   /* 1 = painted scene */
+
+extern const u32 tileart_small[3416];
+extern const u32 tileart_big[7328];
 /* Per theme: colours 1-14 of banks 1-5, in order. */
 extern const u16 tileart_theme_palette[TILEART_THEME_COUNT][5 * 14];
 /* Per theme, [0] top screen, [1] bottom screen. */
 extern const u16 tileart_theme_text[TILEART_THEME_COUNT][2];      /* text colour */
 extern const u16 tileart_theme_backdrop[TILEART_THEME_COUNT][2];  /* felt colour */
-extern const u8  tileart_theme_felt[TILEART_THEME_COUNT][2];      /* TILEART_UI_FELT_* */
+extern const u8  tileart_theme_felt[TILEART_THEME_COUNT][2];      /* TILEART_FELT_* */
 extern const char *const tileart_theme_name[TILEART_THEME_COUNT];
 
 #endif

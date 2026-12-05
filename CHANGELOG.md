@@ -1,5 +1,32 @@
 # Changelog
 
+## v26 — Sakura Sunset deluxe theme, the card on the top screen (2026-12-05)
+
+- **New deluxe theme, Sakura Sunset** (the 11th theme; the other 10 stay). A
+  painted dusk scene on the top screen - cherry tree, setting sun, mountains,
+  a pagoda on a hill, a lake - with dark gold-trimmed panels behind the text,
+  and a plum lacquer touch screen with blossom sprigs. The three opponents get
+  portraits (North: a silver-haired lady with glasses, West: a young man,
+  East: a red-haired woman). Drawn by `tools/scene_sakura.py` and
+  `tools/portraits.py`; Shuffle can pick it too.
+- **Seat badges in every theme:** each player's band on the top screen starts
+  with their wind tile (lit blue on their turn); in the deluxe theme the
+  opponents show portraits instead. The tile count now reads "13 / tiles".
+- **The 2026 card is on the top screen**, so your rack stays in view on the
+  touch screen while you browse. Hands are printed like the real card: cream
+  strips with the characters in up to three colours (same colour = same suit;
+  Dragons in their suit's colour; Flowers, Winds and zeros in dark ink). The
+  colours are the theme's Bam green, Crak red and Dot blue. Every hand keeps its
+  rule underneath ("Any 2 suits ..."), the selected hand's full rule is shown at
+  the bottom, and A opens the details (alternative, value, rule). 9 hands per
+  page. In the deluxe theme the scene dims behind the card.
+- Card colours are worked out from the structured patterns by
+  `tools/build_card_catalog.py` (new `notation_colors` / `alternative_colors`).
+- Technical: the back layer (BG2) now has its own cells (felt patterns and
+  the scene) at 64 KB; scene colours use palette banks 7-14, portraits bank 6.
+- Tests: the deluxe scene, dimming and portrait colours; every card hand's
+  colours; the title, table and card screens in every theme.
+
 ## v25 — title screen, 10 themes, blind pass off (2026-12-05)
 
 - **Title screen.** Top: a pixel-art MAHJ DS logo, a row of tiles and a

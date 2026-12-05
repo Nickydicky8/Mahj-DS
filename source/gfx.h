@@ -25,13 +25,28 @@ typedef enum { GFX_TOP = 0, GFX_BOTTOM = 1 } GfxScreen;
 #define GFX_BIG_W   4
 #define GFX_BIG_H   6
 
-#define GFX_THEME_COUNT TILEART_THEME_COUNT   /* 0 = Midnight Brass (default) */
+#define GFX_THEME_COUNT TILEART_THEME_COUNT   /* 0 = Midnight Brass (default); last = Sakura Sunset (deluxe) */
 
 void gfx_init(int theme);
 /* Switch every colour and the felt pattern on both screens (tools/themes.py). */
 void gfx_set_theme(int theme);
 int gfx_theme(void);
 const char *gfx_theme_name(int theme);
+/* Top-screen back layer while a painted (deluxe) theme is on: the scene with
+   text panels for the table, without them for the title, dimmed for the card. */
+#define GFX_SCENE_GAME  0
+#define GFX_SCENE_PLAIN 1
+#define GFX_SCENE_DIM   2
+void gfx_scene_view(int view);
+u16 gfx_dim_colour(u16 c);   /* the dimmed scene colour (3/8 brightness) */
+int gfx_theme_is_deluxe(void);
+/* Opponent portrait (deluxe theme), 2 x 3 cells on the top screen.
+   who: TILEART_PORTRAIT_NORTH / _WEST / _EAST. */
+void gfx_portrait(int col, int row, int who);
+/* A hand from the card as coloured characters on a cream strip (top screen):
+   colors[i] '1'-'3' = printed suit colour, '0' = no suit. Draws nothing and
+   returns 0 if text + 2 end caps is wider than max_cells; else cells used. */
+int gfx_card_strip(int col, int row, int max_cells, const char *text, const char *colors, int highlight);
 /* The MAHJ DS title logo on the top screen (TILEART_LOGO_W/H_CELLS cells). */
 void gfx_logo(int col, int row);
 void gfx_begin(void);
@@ -48,6 +63,7 @@ void gfx_ledge(int row, int col0, int col1, int arrow_col);
 /* For the PC tests: the RAM tile map of a screen (32 x 32 entries), the
    number of valid tile cells on that screen. */
 const u16 *gfx_debug_map(GfxScreen screen);
+const u16 *gfx_debug_back_map(GfxScreen screen);   /* the back layer (felt or scene) */
 int gfx_debug_cell_count(GfxScreen screen);
 
 #endif
