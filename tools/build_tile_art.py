@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from themes import THEMES, FELT_PATTERNS, felt_cell  # noqa: E402
 import scene_sakura  # noqa: E402
-import portraits  # noqa: E402
+import player_icons  # noqa: E402
 W, H = 16, 24
 
 # ----------------------------------------------------------------- palettes
@@ -86,6 +86,10 @@ BIG = {  # 5 x 7 main glyphs
     'F': ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
     'D': ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
     '0': [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],
+    'X': ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
+    'C': [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
+    'a': [".....", ".....", ".###.", "....#", ".####", "#...#", ".####"],
+    'b': ["#....", "#....", "####.", "#...#", "#...#", "#...#", "####."],
 }
 WAN = [  # red "character" mark on the Crak tiles (stylised)
     "#.#..#.#",
@@ -298,7 +302,7 @@ UI_NAMES = ["LEDGE", "ARROW_L", "ARROW_R"]
 # The 2026 card's hands are drawn as coloured characters on a cream strip, like
 # the printed card: colour 0 = no suit (dark ink), 1/2/3 = the three printed
 # suit colours (green, red, blue - the theme's Bam, Crak and Dot colours).
-CARD_CHARS = "0123456789DEFNSW"
+CARD_CHARS = "0123456789DEFNSWXCab"
 CARD_INKS = [OUT, GREEN, RED, BLUE]
 
 def card_cells():
@@ -319,17 +323,106 @@ def card_cells():
         right[y][7 - x] = T
     return cells + [blank, left, right]
 
-# ---------------------------------------------------------------- portraits
-def portrait_cells():
-    out = []
-    for art in portraits.PORTRAITS:
-        canvas = [[0 if ch == '.' else portraits.PALETTE[ch][0] for ch in row] for row in art]
-        out += cells_of(canvas, 1)
-    return out
+# ------------------------------------------------------------ small icons
+STAR_CELL = ["...#....", "...#....", "..###...", "#######.", ".#####..", "..###...", ".##.##..", ".#...#.."]
+TURN_CELL = ["........", ".#......", ".##.....", ".###....", ".####...", ".###....", ".##.....", ".#......"]
+TILES_CELL = ["........", ".###.###", "#ddd#ddd", "#ddd#ddd", "#ddd#ddd", "#ddd#ddd", ".###.###", "........"]
 
-PORTRAIT_PALETTE = [None] * 15
-for _key, (_index, _colour) in portraits.PALETTE.items():
-    PORTRAIT_PALETTE[_index] = _colour
+def misc_cells():
+    """8x8 icons on the top screen: a star (starred card lines), the turn
+    marker, and two tile backs (next to each player's tile count)."""
+    def draw(rows, colours):
+        return [[colours.get(ch, T) for ch in row] for row in rows]
+    return [draw(STAR_CELL, {'#': GOLD}), draw(TURN_CELL, {'#': GOLD}),
+            draw(TILES_CELL, {'#': OUT, 'd': BACK})]
+MISC_NAMES = ["STAR", "TURN", "TILES"]
+
+# ------------------------------------------------------------ player icons
+# Their colours go in palette banks 0, 6 and 15, which nothing else uses
+# (colour 15 of each stays the text colour); each 8x8 cell uses one bank.
+ICON_BANKS = [0, 6, 15]
+
+def build_icons():
+    C = player_icons.COLOURS
+    cells = []
+    for art in player_icons.ICONS:
+        for cy in range(3):
+            for cx in range(2):
+                cells.append([[None if art[cy * 8 + y][cx * 8 + x] == '.' else rgb15(*C[art[cy * 8 + y][cx * 8 + x]])
+                               for x in range(8)] for y in range(8)])
+    sets = sorted({frozenset(v for row in c for v in row if v is not None) for c in cells},
+                  key=lambda c: (-len(c), sorted(c)))
+    banks = []
+    for cs in sets:
+        if any(cs <= b for b in banks):
+            continue
+        fits = [b for b in banks if len(b | cs) <= 14]
+        if fits:
+            min(fits, key=lambda b: (len(b | cs) - len(b), sorted(b))).update(cs)
+        elif len(banks) < len(ICON_BANKS):
+            banks.append(set(cs))
+        else:
+            raise SystemExit("player icons need more than 3 palette banks")
+    banks = [sorted(b) for b in banks]
+    out, cell_bank = [], []
+    for c in cells:
+        used = {v for row in c for v in row if v is not None}
+        b = next(i for i, bank in enumerate(banks) if used <= set(bank))
+        out.append([[0 if v is None else banks[b].index(v) + 1 for v in row] for row in c])
+        cell_bank.append(ICON_BANKS[b])
+    palette = []
+    for b in range(len(ICON_BANKS)):
+        colours = banks[b] if b < len(banks) else []
+        palette.append(colours + [0] * (14 - len(colours)))
+    return out, cell_bank, palette
+
+ICON_CELLS, ICON_CELL_BANK, ICON_PALETTE = None, None, None
+
+# ------------------------------------------------------------ sprite buttons
+# Touch buttons are sprites on the touch screen, so they can sit a few pixels
+# off the 8-pixel text grid and frame a label evenly. Three 8x16 pieces (left
+# end, middle, right end); 13 rows high. Sprite palette: 1 fill, 2 edge,
+# 3 highlight, 4 shadow.
+BTN_LEFT = ["..EEEEEE", ".EHHHHHH", "EHFFFFFF"] + ["EFFFFFFF"] * 8 + [".ESSSSSS", "..EEEEEE"]
+BTN_MID = ["EEEEEEEE", "HHHHHHHH"] + ["FFFFFFFF"] * 9 + ["SSSSSSSS", "EEEEEEEE"]
+
+def button_cells():
+    key = {'.': 0, 'F': 1, 'E': 2, 'H': 3, 'S': 4}
+    def shape(rows):
+        rows = [[key[ch] for ch in r] for r in rows] + [[0] * 8] * (16 - len(rows))
+        return [rows[0:8], rows[8:16]]
+    right = [r[::-1] for r in BTN_LEFT]
+    return shape(BTN_LEFT) + shape(BTN_MID) + shape(right)
+
+def _lum(c):
+    def ch(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2])
+
+def _contrast(a, b):
+    la, lb = sorted((_lum(a), _lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+def _blend(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+def button_colours(th):
+    """Fill, edge, highlight, shadow for normal and pressed buttons: the fill
+    is the touch-screen felt pushed away from the text colour until the label
+    reads clearly (contrast 4.5:1), the edge is the theme's accent colour."""
+    text, felt, edge = th["text_bottom"], th["felt_bottom"][0], th["arrow"][0]
+    target = (0, 0, 0) if _lum(text) > 0.35 else (255, 255, 255)
+    t, fill = 0.3, _blend(felt, target, 0.3)
+    while _contrast(text, fill) < 4.5 and t < 0.95:
+        t += 0.05
+        fill = _blend(felt, target, t)
+    pressed = _blend(fill, edge, 0.35)
+    if _contrast(text, pressed) < 3.0:
+        pressed = _blend(fill, target, 0.5)
+    def four(f):
+        return [f, edge, _blend(f, (255, 255, 255), 0.22), _blend(f, (0, 0, 0), 0.35)]
+    return four(fill) + four(pressed)
 
 # ------------------------------------------------------- painted scenes
 SCENE_BANK_FIRST, SCENE_BANK_COUNT = 7, 8
@@ -459,10 +552,11 @@ def build_set(scale):
     for face in FACES:
         cells += cells_of(face, scale)
     cells += ui_cells()
-    if scale == 1:      # the logo, card glyphs and portraits live on the top screen
+    if scale == 1:      # the logo, card glyphs and small icons live on the top screen
         cells += cells_of(LOGO, 1)
         cells += card_cells()
-        cells += portrait_cells()
+        cells += misc_cells()
+    cells += ICON_CELLS                             # player icons on both screens (1x)
     return cells
 
 SLOTS = ["OUT", "FACE", "SHADE", "SIDE", "BACK", "BACKDK", "BLUE", "RED", "GREEN", "GREENDK",
@@ -494,6 +588,9 @@ def c_u16(name, values):
     return f"const u16 {name}[{len(values)}] = {{\n" + "\n".join(lines) + "\n};\n\n"
 
 def generate():
+    global ICON_CELLS, ICON_CELL_BANK, ICON_PALETTE
+    if ICON_CELLS is None:
+        ICON_CELLS, ICON_CELL_BANK, ICON_PALETTE = build_icons()
     small, big = build_set(1), build_set(2)
     (bg_top, top_maps, top_pal), (bg_bot, bot_maps, bot_pal) = bg_cells_and_scenes()
     assert len(small) <= 1024 and len(big) <= 1024 and len(bg_top) <= 1024 and len(bg_bot) <= 1024
@@ -501,13 +598,17 @@ def generate():
     ui_base_small = 1 + n_faces * 6
     logo_base = ui_base_small + len(UI_NAMES)
     card_base = logo_base + LOGO_W_CELLS * LOGO_H_CELLS
-    portrait_base = card_base + len(CARD_INKS) * len(CARD_CHARS) + 3
+    misc_base = card_base + len(CARD_INKS) * len(CARD_CHARS) + 3
+    small_icon_base = misc_base + len(MISC_NAMES)
+    big_icon_base = 1 + n_faces * 24 + len(UI_NAMES)
+    assert small[small_icon_base] == ICON_CELLS[0] and big[big_icon_base] == ICON_CELLS[0]
     header = f"""#ifndef MAHJDS_TILE_ART_H
 #define MAHJDS_TILE_ART_H
 /* Generated by tools/build_tile_art.py - do not edit by hand. */
 #include <nds.h>
 
 #define TILEART_FACE_COUNT     {n_faces}
+#define TILEART_THEME_COUNT    {len(THEMES)}
 #define TILEART_SMALL_CELLS_PER_FACE 6    /* 16 x 24 px = 2 x 3 cells */
 #define TILEART_BIG_CELLS_PER_FACE  24    /* 32 x 48 px = 4 x 6 cells */
 #define TILEART_SMALL_UI_BASE  {ui_base_small}
@@ -522,12 +623,23 @@ def generate():
 #define TILEART_CARD_BLANK     (TILEART_SMALL_CARD_BASE + {len(CARD_INKS) * len(CARD_CHARS)})
 #define TILEART_CARD_CAP_L     (TILEART_CARD_BLANK + 1)
 #define TILEART_CARD_CAP_R     (TILEART_CARD_BLANK + 2)
-/* Opponent portraits (deluxe theme): 2 x 3 cells each, palette bank 6. */
-#define TILEART_SMALL_PORTRAIT_BASE {portrait_base}
-#define TILEART_PORTRAIT_NORTH 0
-#define TILEART_PORTRAIT_WEST  1
-#define TILEART_PORTRAIT_EAST  2
-#define TILEART_PORTRAIT_BANK  6
+/* Small 8x8 icons (top screen, tile palette bank 1). */
+#define TILEART_SMALL_MISC_BASE {misc_base}
+""" + "".join(f"#define TILEART_MISC_{n:<6} (TILEART_SMALL_MISC_BASE + {i})\n" for i, n in enumerate(MISC_NAMES)) + f"""
+/* Player icons: 14 of them, 2 x 3 cells each at 16 x 24 px, on both screens.
+   Each cell's palette bank is in tileart_icon_cell_bank (0, 6 or 15). */
+#define TILEART_ICON_COUNT      {len(player_icons.ICONS)}
+#define TILEART_ICON_PEOPLE     {len(player_icons.PEOPLE)}
+#define TILEART_SMALL_ICON_BASE {small_icon_base}
+#define TILEART_BIG_ICON_BASE   {big_icon_base}
+extern const u8 tileart_icon_cell_bank[TILEART_ICON_COUNT * 6];
+extern const u16 tileart_icon_palette[3][14];   /* banks 0, 6, 15 */
+extern const char *const tileart_icon_name[TILEART_ICON_COUNT];
+/* Touch-button sprites: 3 pieces of 8 x 16 (2 cells each), and per theme the
+   sprite colours 1-4 for a normal [0..3] and a pressed [4..7] button. */
+#define TILEART_BUTTON_CELLS 6
+extern const u32 tileart_button[TILEART_BUTTON_CELLS * 8];
+extern const u16 tileart_theme_button[TILEART_THEME_COUNT][8];
 #define TILEART_LOGO_W_CELLS   {LOGO_W_CELLS}
 #define TILEART_LOGO_H_CELLS   {LOGO_H_CELLS}
 #define TILEART_SMALL_CELLS    {len(small)}
@@ -537,7 +649,6 @@ def generate():
             for i, n in enumerate(FACE_NAMES) if not n[0].isdigit()) + f"""
 #define TILEART_BANK_FIRST 1
 #define TILEART_BANK_COUNT 5
-#define TILEART_THEME_COUNT {len(THEMES)}
 
 /* Back layer (BG2) cells, one set per screen: 0 transparent, 1 + TILEART_FELT_*
    the felt patterns, then the deluxe theme's painted scene. */
@@ -555,7 +666,6 @@ extern const u16 tileart_scene_bottom[32 * 24];
 /* Colours 1-14 of the scene banks 7-14, per screen. */
 extern const u16 tileart_scene_top_palette[TILEART_SCENE_BANK_COUNT * 14];
 extern const u16 tileart_scene_bottom_palette[TILEART_SCENE_BANK_COUNT * 14];
-extern const u16 tileart_portrait_palette[14];
 extern const u8  tileart_theme_scene[TILEART_THEME_COUNT];   /* 1 = painted scene */
 
 extern const u32 tileart_small[{len(small) * 8}];
@@ -594,7 +704,16 @@ extern const char *const tileart_theme_name[TILEART_THEME_COUNT];
               c_u16("tileart_scene_top_game", top_maps[0]) + c_u16("tileart_scene_top_plain", top_maps[1]) +
               c_u16("tileart_scene_bottom", bot_maps[0]) +
               c_u16("tileart_scene_top_palette", top_pal) + c_u16("tileart_scene_bottom_palette", bot_pal) +
-              c_u16("tileart_portrait_palette", [rgb15(*c) for c in PORTRAIT_PALETTE[1:15]]))
+              "const u8 tileart_icon_cell_bank[TILEART_ICON_COUNT * 6] = {" +
+              ", ".join(str(b) for b in ICON_CELL_BANK) + "};\n\n" +
+              "const u16 tileart_icon_palette[3][14] = {\n" +
+              "".join("    {" + ", ".join(f"0x{v:04X}" for v in row) + "},\n" for row in ICON_PALETTE) + "};\n\n" +
+              "const char *const tileart_icon_name[TILEART_ICON_COUNT] = {" +
+              ", ".join(f'"{n}"' for n in player_icons.NAMES) + "};\n\n" +
+              c_words("tileart_button", button_cells()) + "\n" +
+              "const u16 tileart_theme_button[TILEART_THEME_COUNT][8] = {\n" +
+              "".join("    {" + ", ".join(f"0x{rgb15(*c):04X}" for c in button_colours(th)) + "},\n" for th in THEMES) +
+              "};\n")
     return header, body_c
 
 def preview(path):
@@ -630,7 +749,8 @@ def main():
     for p, text in targets.items():
         p.write_text(text)
     print(f"Wrote {len(FACES)} faces to source/tile_art.c/.h "
-          f"(small set {len(build_set(1))} cells, big set {len(build_set(2))} cells).")
+          f"(small set {len(build_set(1))} cells, big set {len(build_set(2))} cells, "
+          f"{len(player_icons.ICONS)} player icons).")
 
 if __name__ == "__main__":
     main()

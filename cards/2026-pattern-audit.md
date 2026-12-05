@@ -19,7 +19,7 @@ The game's matcher table (`source/card_patterns.h`) is generated from the same d
 | 02 | 2026 | `2026 DDD 2222 DDD` |  | Any 2 suits with matching dragons; Kong 2 or 6 | X25 |
 | 03 | 2026 | `FFF 2026 222 6666` |  | Any 3 suits | X25 |
 | 04 | 2026 | `22 00 222 666 NEWS` |  | Any 2 suits | X30 |
-| 05 | 2468 | `222 444 6666 8888` | `Two-suit alternative: 222 444 in one suit; 6666 8888 in a distinct suit` | Any 1 or 2 suits | X25 |
+| 05 | 2468 | `222 444 6666 8888` | `222 444 6666 8888` | Any 1 or 2 suits | X25 |
 | 06 | 2468 | `FF 2222 44 66 8888` |  | Any 2 suits | X30 |
 | 07 | 2468 | `EE 22 444 666 88 WW` |  | Any 1 suit; East and West only | X30 |
 | 08 | 2468 | `2222 DDD 8888 DDD` |  | Any 2 suits with matching dragons; these numbers only | X25 |
@@ -37,7 +37,7 @@ The game's matcher table (`source/card_patterns.h`) is generated from the same d
 | 20 | Consecutive Run | `FFF 1111 234 5555` | `FFF 1111 234 5555` | Any 1 or 2 suits; any 5 consecutive numbers | X25 |
 | 21 | Consecutive Run | `11 22 111 222 3333` |  | Any 3 suits; any 3 consecutive numbers | X25 |
 | 22 | Consecutive Run | `111 222 3333 4444` | `111 222 3333 4444` | Any 1 or 2 suits; any 4 consecutive numbers | X25 |
-| 23 | Consecutive Run | `FFF 11 22 333 DDDD` | `FFF1122333DDDD` | 1 or 2 suits; any run; dragons match middle number | X25 |
+| 23 | Consecutive Run | `FFF 11 22 333 DDDD` | `FFF 11 22 333 DDDD` | 1 or 2 suits; any run; dragons match middle number | X25 |
 | 24 | Consecutive Run | `1111 FFFFFF 2222` |  | Any 1 suit; any 2 consecutive numbers | X30 |
 | 25 | Consecutive Run | `FF 1111 2222 3333` | `FF 1111 2222 3333` | Any 1 or 3 suits; any 3 consecutive numbers | X25 |
 | 26 | Consecutive Run | `1 22 333 1 22 333 44` |  | Any 3 suits; any 4 consecutive numbers | C35 |

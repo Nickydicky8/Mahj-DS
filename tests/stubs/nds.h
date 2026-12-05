@@ -10,7 +10,25 @@ typedef uint32_t u32;
 #define RGB15(r,g,b) ((u16)((r) | ((g) << 5) | ((b) << 10)))
 extern u16 BG_PALETTE[256];
 extern u16 BG_PALETTE_SUB[256];
-typedef struct { int screen; int x, y; } PrintConsole;
+typedef struct { int screen; int x, y; int bgId; } PrintConsole;
+extern u16 SPRITE_PALETTE_SUB[256];
+#define VRAM_D_SUB_SPRITE 4
+void vramSetBankD(int bank);
+typedef enum { SpriteMapping_1D_32 = 0 } SpriteMapping;
+typedef enum { SpriteSize_8x16 = 1, SpriteSize_32x64 = 2 } SpriteSize;
+typedef enum { SpriteColorFormat_16Color = 1 } SpriteColorFormat;
+typedef struct { int x, y, priority, palette, size, hidden; const void *gfx; } StubSprite;
+typedef struct { StubSprite sprite[128]; int updates; } OamState;
+extern OamState oamSub;
+void oamInit(OamState *oam, SpriteMapping mapping, bool extPalette);
+u16 *oamAllocateGfx(OamState *oam, SpriteSize size, SpriteColorFormat format);
+void oamSet(OamState *oam, int id, int x, int y, int priority, int palette_alpha, SpriteSize size,
+            SpriteColorFormat format, const void *gfxOffset, int affineIndex, bool sizeDouble,
+            bool hide, bool hflip, bool vflip, bool mosaic);
+void oamClear(OamState *oam, int start, int count);
+void oamUpdate(OamState *oam);
+void bgSetScroll(int id, int x, int y);
+void bgUpdate(void);
 typedef struct { int px, py; } touchPosition;
 #define MODE_0_2D 0
 #define VRAM_A_MAIN_BG 0

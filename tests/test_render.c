@@ -10,9 +10,11 @@
 #include "gfx.h"
 #include "tile_art.h"
 #include "title.h"
+#include "input.h"
 
 void stub_check_layers(const char *what);
 void stub_force_input(u32 keys, int x, int y);
+void stub_force_input2(u32 down, u32 held, int x, int y);
 static void check_text(const char *what, unsigned long before);
 static void draw(GameState *g, const char *what) {
     unsigned long before = scr_overflow_count;
@@ -105,9 +107,28 @@ static void test_menu(void) {
     stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
     stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
     assert(m.item == TITLE_ITEM_START);
-    stub_force_input(KEY_A, 0, 0);     assert(title_update(&m) == 1);
+    /* START GAME -> how many players -> each person picks an icon. */
+    stub_force_input(KEY_A, 0, 0);     assert(!title_update(&m) && m.screen == TITLE_SCREEN_PLAYERS);
+    draw_menu(&m, "players screen");
+    stub_force_input(KEY_B, 0, 0);     assert(!title_update(&m) && m.screen == TITLE_SCREEN_MENU);
+    stub_force_input(KEY_TOUCH, 60, TITLE_ROW_START * 8 + 3);
+    assert(!title_update(&m) && m.screen == TITLE_SCREEN_PLAYERS);
+    stub_force_input(KEY_TOUCH, 60, (TITLE_PLAYERS_ROW0 + 2 * 3) * 8 + 3);   /* 3 players */
+    assert(!title_update(&m) && m.players == 3 && m.screen == TITLE_SCREEN_ICONS && m.picking == 0);
+    draw_menu(&m, "icon picker P1");
+    stub_force_input(KEY_RIGHT, 0, 0); title_update(&m);
+    assert(m.icon_cursor == 1);
+    stub_force_input(KEY_A, 0, 0);     assert(!title_update(&m) && m.icons[0] == 1 && m.picking == 1);
+    draw_menu(&m, "icon picker P2");
+    assert(m.icon_cursor != 1 && title_icon_taken(&m, 1, 1) == 1);   /* P1's icon is taken */
+    /* tap icon 9 (Panda) for player 2 */
+    stub_force_input(KEY_TOUCH, TITLE_ICON_COL(9) * 8 + 6, TITLE_ICON_ROW1 * 8 + 8);
+    assert(!title_update(&m) && m.icons[1] == 9 && m.picking == 2);
+    stub_force_input(KEY_TOUCH, TITLE_ICON_COL(1) * 8 + 6, TITLE_ICON_ROW0 * 8 + 8);  /* taken: ignored */
+    assert(!title_update(&m) && m.picking == 2);
+    stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
     stub_force_input(KEY_START, 0, 0); assert(title_update(&m) == 1);
-    stub_force_input(KEY_TOUCH, 60, TITLE_ROW_START * 8 + 3); assert(title_update(&m) == 1);
+    assert(m.icons[2] != 1 && m.icons[2] != 9 && m.screen == TITLE_SCREEN_MENU);
     /* A chosen theme is kept every hand; Shuffle never repeats the theme showing
        and reaches every other theme. */
     m.theme_choice = 4;
@@ -155,37 +176,99 @@ static void test_deluxe(void) {
     assert(gfx_dim_colour(0x7FFF) < 0x7FFF && gfx_dim_colour(0) == 0);
     gfx_scene_view(GFX_SCENE_GAME);
     assert(BG_PALETTE[TILEART_SCENE_BANK_FIRST * 16 + 1] == tileart_scene_top_palette[0]);
-    for (i = 0; i < 14; ++i) assert(BG_PALETTE[TILEART_PORTRAIT_BANK * 16 + 1 + i] == tileart_portrait_palette[i]);
+    for (i = 0; i < 14; ++i) {
+        assert(BG_PALETTE[1 + i] == tileart_icon_palette[0][i] && BG_PALETTE_SUB[6 * 16 + 1 + i] == tileart_icon_palette[1][i]);
+        assert(BG_PALETTE[15 * 16 + 1 + i] == tileart_icon_palette[2][i]);
+    }
     gfx_set_theme(0);
     puts("PASS: Sakura Sunset (deluxe) paints both screens' scenes in banks 7-14, dims the top"
-         " scene for the card, and loads portrait colours; other themes keep their felt.");
+         " scene for the card; player-icon colours load on both screens; other themes keep their felt.");
 }
 
 /* Every hand of the card fits its strip, and each character uses the cell for
    its printed colour. */
 static void test_card_strips(void) {
     static const char chars[] = TILEART_CARD_CHARS;
-    int i, k;
-    for (i = 0; i < card_catalog_count(); ++i) {
-        const CardCatalogEntry *e = card_catalog_get(i);
+    int i, k, ab = 0;
+    for (i = 0; i < card_line_count(); ++i) {
+        const CardLine *e = card_line_get(i);
         const u16 *map = gfx_debug_map(GFX_TOP);
         int len = (int)strlen(e->notation);
-        assert((int)strlen(e->notation_colors) == len);
-        if (e->alternative_colors) assert(strlen(e->alternative_colors) == strlen(e->alternative));
+        assert((int)strlen(e->colors) == len && e->row < 55 && e->rule[0]);
+        if (e->label[strlen(e->label) - 1] == 'a') {          /* an -or- row: a then b */
+            const CardLine *b = card_line_get(i + 1);
+            assert(b && b->row == e->row && b->label[strlen(b->label) - 1] == 'b');
+            ++ab;
+        }
         gfx_begin();
-        assert(gfx_card_strip(3, 2, 24, e->notation, e->notation_colors, 0) == len + 2);
+        assert(gfx_card_strip(3, 2, 24, e->notation, e->colors, 0) == len + 2);
         assert((map[2 * 32 + 3] & 0x3FF) == TILEART_CARD_CAP_L);
         assert((map[2 * 32 + 4 + len] & 0x3FF) == TILEART_CARD_CAP_R);
         for (k = 0; k < len; ++k) {
             int cell = map[2 * 32 + 4 + k] & 0x3FF;
             if (e->notation[k] == ' ') { assert(cell == TILEART_CARD_BLANK); continue; }
-            assert(e->notation_colors[k] >= '0' && e->notation_colors[k] <= '3');
-            assert(cell == TILEART_SMALL_CARD_BASE + (e->notation_colors[k] - '0') * TILEART_CARD_CHAR_COUNT +
+            assert(e->colors[k] >= '0' && e->colors[k] <= '3');
+            assert(cell == TILEART_SMALL_CARD_BASE + (e->colors[k] - '0') * TILEART_CARD_CHAR_COUNT +
                            (int)(strchr(chars, e->notation[k]) - chars));
         }
         gfx_end();
     }
-    puts("PASS: all 55 card hands fit their strips; every character is drawn in its printed suit colour.");
+    /* Line 5 is printed "222 444 6666 8888 -or- 222 444 6666 8888": 5a one suit, 5b two. */
+    assert(strcmp(card_line_get(4)->label, "5a") == 0 && strcmp(card_line_get(4)->rule, "Any 1 suit") == 0);
+    assert(strcmp(card_line_get(5)->label, "5b") == 0 && strcmp(card_line_get(5)->rule, "Any 2 suits") == 0);
+    assert(strcmp(card_line_get(4)->colors, "111 111 1111 1111") == 0);
+    assert(strcmp(card_line_get(5)->colors, "111 111 2222 2222") == 0);
+    printf("PASS: the card's %d printed lines (%d rows with -or- shown as a/b) fit their strips; every "
+           "character is in its printed suit colour.\n", card_line_count(), ab);
+}
+
+/* Touch buttons press their keys; the stylus drags a tile to a new place. */
+static void test_touch(void) {
+    static GameState g;
+    u32 key = 0;
+    Tile first, moved_to;
+    int x0, y0, x3;
+    memset(&g, 0, sizeof g);
+    game_new_hand(&g, 0x51u);
+    g.phase = PHASE_PLAYER_DISCARD; g.current_player = 1;
+    render_game(&g);
+    assert(render_button_count() == 5);
+    assert(gfx_sprite_count() > 0);
+    /* The first button is "A: discard" on row BUTTON_ROW0. */
+    assert(render_button_at(128 - 70, BUTTON_ROW0 * 8 + 3, &key) || render_button_at(100, BUTTON_ROW0 * 8 + 3, &key));
+    assert(key == KEY_A || key == KEY_Y);
+    assert(!render_button_at(128, 60, &key));                   /* the rack is not a button */
+    /* Drag tile 0 to slot 3: down on it, move while held, lift off. */
+    first = g.rack[0];
+    x0 = RACK_TILE_COL0 * 8 + 16; y0 = RACK_TILE_ROW0 * 8 + 24; x3 = x0 + 3 * RACK_TILE_W * 8;
+    stub_force_input2(KEY_TOUCH, KEY_TOUCH, x0, y0); input_update(&g);
+    stub_force_input2(0, KEY_TOUCH, x0 + 40, y0);    input_update(&g);
+    stub_force_input2(0, KEY_TOUCH, x3, y0);         input_update(&g);
+    assert(g.drag_from == 0 && g.drag_to == 3);
+    render_game(&g);
+    stub_check_layers("dragging");
+    stub_force_input2(0, 0, 0, 0);                   input_update(&g);
+    moved_to = g.rack[3];
+    assert(g.drag_from == 0xFF && moved_to.suit == first.suit && moved_to.value == first.value);
+    /* A quick tap selects without moving. */
+    stub_force_input2(KEY_TOUCH, KEY_TOUCH, x0 + 2 * RACK_TILE_W * 8, y0); input_update(&g);
+    stub_force_input2(0, 0, 0, 0);                                          input_update(&g);
+    assert(g.selected == 2);
+    /* Touching the "A: discard" button discards. */
+    render_game(&g);
+    {
+        int i, before = g.discard_count, found = 0;
+        for (i = 0; i < 256 && !found; i += 4) {
+            u32 k;
+            if (render_button_at(i, BUTTON_ROW0 * 8 + 3, &k) && k == KEY_A) {
+                stub_force_input2(KEY_TOUCH, KEY_TOUCH, i, BUTTON_ROW0 * 8 + 3); input_update(&g);
+                found = 1;
+            }
+        }
+        assert(found && g.discard_count == before + 1);
+    }
+    puts("PASS: touch buttons press their keys (A: discard discards); the stylus drags a tile to a "
+         "new place in the rack; a tap still selects.");
 }
 
 int main(void) {
@@ -196,6 +279,7 @@ int main(void) {
     test_menu();
     test_deluxe();
     test_card_strips();
+    test_touch();
     game_new_hand(&g, 0x1234u);
     /* Worst cases for the table: 99 discards, every seat with 4 exposures. */
     for (i = 0; i < 99; ++i) { g.discards[i] = (Tile){SUIT_WIND, WIND_NORTH}; g.discard_owner[i] = 3; }
@@ -226,11 +310,21 @@ int main(void) {
         }
     }
     g.phase = PHASE_PLAYER_DISCARD; g.view_mode = VIEW_TYPED_CARD;
-    for (i = 0; i < card_catalog_count(); ++i) {
+    for (i = 0; i < card_line_count(); ++i) {
         g.typed_card_index = (u8)i;
+        g.starred[1][0] = (u8)(i + 1);
         g.typed_card_detail = 0; draw(&g, "card list");
         g.typed_card_detail = 1; draw(&g, "card detail");
     }
+    /* Three starred lines on the table screen, including the longest. */
+    g.view_mode = VIEW_RACK; g.phase = PHASE_AI_TURN; g.typed_card_detail = 0;
+    for (i = 0; i < card_line_count(); ++i) {
+        g.starred[1][0] = (u8)(i + 1); g.starred[1][1] = (u8)((i + 7) % card_line_count() + 1);
+        g.starred[1][2] = (u8)((i + 30) % card_line_count() + 1);
+        draw(&g, "starred lines");
+        assert(gfx_debug_map(GFX_TOP)[TOP_STAR_ROW * 32] == (TILEART_MISC_STAR | (GFX_PAL_NORMAL << 12)));
+    }
+    memset(g.starred, 0, sizeof g.starred);
     /* Joker swap: every exposure/Joker position highlighted in turn. */
     g.view_mode = VIEW_RACK; g.phase = PHASE_PLAYER_DISCARD; g.exchange_mode = 1;
     for (seat = 0; seat < PLAYER_COUNT; ++seat)
@@ -245,7 +339,23 @@ int main(void) {
         g.pass_selected_count = i >= 2 ? 2 : 0; g.pass_selected[0] = 0; g.pass_selected[1] = 1;
         draw(&g, "rack sizes");
     }
-    /* Key screens in every theme (portraits and scenes in the deluxe one). */
+    /* Pass and play: every seat as the viewer, with the handoff screen. */
+    {
+        static GameState pp;
+        int v, phase2;
+        memset(&pp, 0, sizeof pp);
+        pp.human_mask = 0x0F;
+        for (v = 0; v < 4; ++v) { pp.player_number[(v + 1) % 4] = (u8)(v + 1); pp.player_icon[v] = (u8)(v * 3); }
+        game_new_hand(&pp, 0x77u);
+        draw(&pp, "handoff");
+        assert(render_button_count() == 1);
+        for (v = 0; v < 4; ++v)
+            for (phase2 = PHASE_CHARLESTON_RIGHT; phase2 <= PHASE_HAND_WON; ++phase2) {
+                pp.viewer = (u8)v; pp.handoff = 0; pp.phase = (u8)phase2; pp.current_player = (u8)v;
+                draw(&pp, "pass and play viewer");
+            }
+    }
+    /* Key screens in every theme (scenes in the deluxe one). */
     for (i = 0; i < GFX_THEME_COUNT; ++i) {
         TitleMenu m;
         gfx_set_theme(i);
@@ -255,7 +365,7 @@ int main(void) {
         g.typed_card_detail = 1; draw(&g, "card detail in theme");
     }
     gfx_set_theme(0);
-    puts("PASS: every screen (all phases, seats, claims, Joker swap, wins, 55 card entries) fits 32 columns;"
+    puts("PASS: every screen (all phases, seats, claims, Joker swap, wins, 72 card lines, starred lines, pass-and-play viewers and handoff) fits 32 columns;"
          " text never covers a tile.");
     return 0;
 }

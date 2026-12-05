@@ -1,9 +1,11 @@
 #include <nds.h>
+#include <string.h>
 #include <time.h>
 #include "game.h"
 #include "gfx.h"
 #include "input.h"
 #include "render.h"
+#include "tile_art.h"
 #include "title.h"
 
 #define AI_TURN_FRAMES 40
@@ -12,6 +14,36 @@
 static void deal(GameState *game) {
     game_new_hand(game, ((u32)time(NULL) * 2654435761u) ^
                         ((u32)(game->hand_number + 1) * 0x45D9F3Bu) ^ 0x20261201u);
+}
+
+/* Seat the people chosen in setup (player 1 South, then West, North, East),
+   give each their icon, and give the computer players random icons that
+   nobody chose - new ones every match. */
+static void seat_players(GameState *game, const TitleMenu *menu, u32 seed) {
+    int p, seat, used[TILEART_ICON_COUNT] = {0};
+    u32 rng = seed | 1u;
+    game->human_mask = 0;
+    memset(game->player_number, 0, sizeof game->player_number);
+    memset(game->starred, 0, sizeof game->starred);
+    for (p = 0; p < menu->players; ++p) {
+        seat = TITLE_PLAYER_SEAT(p);
+        game->human_mask |= (u8)(1u << seat);
+        game->player_number[seat] = (u8)(p + 1);
+        game->player_icon[seat] = (u8)menu->icons[p];
+        used[menu->icons[p] % TILEART_ICON_COUNT] = 1;
+    }
+    for (seat = 0; seat < PLAYER_COUNT; ++seat) {
+        int icon;
+        if (game->human_mask & (1u << seat)) continue;
+        do {
+            rng = rng * 1103515245u + 12345u;
+            icon = (int)((rng >> 8) % TILEART_ICON_COUNT);
+        } while (used[icon]);
+        used[icon] = 1;
+        game->player_icon[seat] = (u8)icon;
+    }
+    /* The blind pass is a single-player option. */
+    game->blind_pass_enabled = (u8)(menu->blind_pass && menu->players == 1);
 }
 
 int main(void) {
@@ -31,11 +63,12 @@ int main(void) {
 
     for (;;) {
         swiWaitForVBlank();
+        gfx_vblank();                      /* sprites drawn last frame */
 
         if (in_menu) {
             if (title_update(&menu)) {
                 in_menu = 0;
-                game.blind_pass_enabled = (u8)menu.blind_pass;
+                seat_players(&game, &menu, (u32)time(NULL) * 2654435761u + menu.frame);
                 deal(&game);
                 themed_hand = -1;          /* pick this hand's theme below */
             } else {
@@ -56,9 +89,9 @@ int main(void) {
             gfx_set_theme(title_theme_for_hand(&menu, (u32)time(NULL) * 2654435761u + (u32)themed_hand * 40503u));
         }
 
-        /* Pace the opponents: one opponent turn every AI_TURN_FRAMES frames
+        /* Pace the computer players: one turn every AI_TURN_FRAMES frames
            (60 frames = 1 second) so you can follow each discard. */
-        if (game.phase == PHASE_AI_TURN && game.view_mode == VIEW_RACK) {
+        if (game.phase == PHASE_AI_TURN && game.view_mode == VIEW_RACK && !game.handoff) {
             if (++ai_wait >= AI_TURN_FRAMES) { ai_wait = 0; game_advance_ai(&game); }
         } else {
             ai_wait = 0;

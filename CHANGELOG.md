@@ -1,5 +1,59 @@
 # Changelog
 
+## v27 — pass and play, player icons, touch buttons, stars (2026-12-05)
+
+Card
+- Rows printed with "-or-" are now two lines on the card, 5a and 5b (17 rows,
+  72 lines in all), each with its own colours. Their rule is made specific:
+  5a "Any 1 suit", 5b "Any 2 suits"; the details (A) also show what the card
+  says ("Any 1 or 2 suits"). Line 5 was fixed in the card data (it is printed
+  "222 444 6666 8888 -or- 222 444 6666 8888").
+- Long rules: the selected line's rule scrolls slowly; other lines are cut
+  neatly with "..". The latest message on the table also scrolls when long.
+- Stars: SELECT (or the touch button) stars up to 3 card lines. Starred lines
+  appear on the table screen during play (bottom rows), each with its line
+  number and value; a star marks them in the card list. Each person in pass
+  and play has their own stars, hidden while the DS changes hands.
+- "Choose a tile to discard..." replaces "throw away".
+
+Players
+- Setup after START GAME: 1 player against the computer, or 2-4 people
+  passing the DS (pass and play); the computer fills the empty seats. Player 1
+  sits South, then West, North, East.
+- 14 player icons (7 people, 7 animals; all original pixel art) - each person
+  picks one; computer players get random icons, new each match. Icons show on
+  every player's band on the table screen in all themes.
+- Pass and play: when the DS has to change hands the rack is hidden behind a
+  "Pass the DS to Player 2 - WEST" screen until that player presses A. Each
+  person chooses their own Charleston passes (the pass happens when everyone
+  has chosen), answers the second-Charleston question (any "no" stops it) and
+  sets their courtesy number (facing players swap the smaller number). A
+  discard that another person can call is offered to them. A person sitting
+  East discards the 14th tile. The blind pass stays a single-player option.
+- The table is drawn from the point of view of the player holding the DS.
+
+Touch
+- Every action has a touch button (sprites on the touch screen, labelled with
+  the key they press, e.g. "A: discard", "X: card"); the keys still work.
+- Drag tiles with the stylus to rearrange your rack: the tile follows the
+  stylus and the others make room; a quick tap still chooses a tile.
+
+Look
+- Text sits 1 pixel in from every edge; player bands show the name and tile
+  count with room around them; the Sakura Sunset panels moved to match.
+- Touch-screen layout: prompts on the top two rows, the rack one row higher,
+  buttons below the rack.
+
+Technical
+- Engine: rack[] holds the tiles of the player holding the DS (viewer);
+  human_mask marks people. Discard claims are a resumable scan, so after one
+  person lets a tile go the later seats can still call it. Single-player play
+  is unchanged (all earlier tests still pass) and new tests cover pass and
+  play (150 random 2-4 person hands, claims, handoffs), touch buttons and
+  dragging.
+- Sub-engine sprites (VRAM bank D) for buttons and the dragged tile; player
+  icon colours use palette banks 0, 6 and 15.
+
 ## v26 — Sakura Sunset deluxe theme, the card on the top screen (2026-12-05)
 
 - **New deluxe theme, Sakura Sunset** (the 11th theme; the other 10 stay). A

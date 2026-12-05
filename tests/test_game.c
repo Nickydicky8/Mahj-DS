@@ -564,6 +564,158 @@ static void test_mahjongg_declaration(void) {
     }
 }
 
+/* ---------------------------------------------------------- pass and play */
+static void verify_inventory_any(GameState *g) {
+    int counts[7][10]={{0}},s,v,i,seat,viewer=GAME_VIEWER(g);
+    for(i=0;i<g->rack_count;i++) counts[g->rack[i].suit][g->rack[i].value]++;
+    for(seat=0;seat<4;seat++) if(seat!=viewer)
+        for(i=0;i<g->opponent_counts[seat];i++) counts[g->opponents[seat][i].suit][g->opponents[seat][i].value]++;
+    /* tiles chosen for a pass and set aside */
+    for(seat=0;seat<4;seat++) if (g->pass_ready & (1u<<seat)) {
+        int n = (g->phase==PHASE_COURTESY_SELECT) ? g->courtesy_final[seat] : 3;
+        if (g->phase!=PHASE_SECOND_DECISION && g->phase!=PHASE_COURTESY_COUNT)
+            for(i=0;i<n;i++) counts[g->pass_buffer[seat][i].suit][g->pass_buffer[seat][i].value]++;
+    }
+    for(i=g->wall_pos;i<g->wall_count;i++) counts[g->wall[i].suit][g->wall[i].value]++;
+    for(i=0;i<g->discard_count;i++) counts[g->discards[i].suit][g->discards[i].value]++;
+    for(seat=0;seat<PLAYER_COUNT;seat++) {
+        int e,t;
+        for(e=0;e<g->exposure_count[seat];e++)
+            for(t=0;t<g->exposures[seat][e].count;t++)
+                counts[g->exposures[seat][e].tiles[t].suit][g->exposures[seat][e].tiles[t].value]++;
+    }
+    for(s=0;s<3;s++) for(v=1;v<=9;v++) assert(counts[s][v]==4);
+    for(v=1;v<=4;v++) assert(counts[SUIT_WIND][v]==4);
+    for(v=1;v<=3;v++) assert(counts[SUIT_DRAGON][v]==4);
+    assert(counts[SUIT_FLOWER][1]==8 && counts[SUIT_JOKER][1]==8);
+}
+/* Choose `count` non-Joker tiles; in pass and play the DS may move on to the
+   next person as soon as the choice is complete. */
+static void select_for_viewer(GameState *g, int count) {
+    int i, phase=g->phase, viewer=GAME_VIEWER(g);
+    for (i=0;i<g->rack_count && g->pass_selected_count<count && g->phase==phase && GAME_VIEWER(g)==viewer;i++) {
+        if (g->rack[i].suit==SUIT_JOKER) continue;
+        game_toggle_pass_tile(g,i);
+    }
+    assert(g->phase!=phase || GAME_VIEWER(g)!=viewer || g->pass_selected_count==count);
+}
+static u32 pp_rng=0x2026u;
+static int pp_rand(int n) { pp_rng=pp_rng*1103515245u+12345u; return (int)((pp_rng>>8)%(u32)n); }
+
+/* Play whole hands where 2-4 people share the DS, choosing at random for each
+   person; checks the tile count after every step and that hands always end. */
+static void test_pass_and_play(void) {
+    static const u8 masks[] = {0x06, 0x0A, 0x0E, 0x0F, 0x03, 0x0B};
+    int m, round, handoffs=0, human_discards[4]={0}, wins=0, claims=0, windows=0, window_seats=0;
+    for (m = 0; m < (int)sizeof masks; ++m)
+        for (round = 0; round < 25; ++round) {
+            static GameState g;
+            int steps, seat, n=1;
+            memset(&g, 0, sizeof g);
+            g.human_mask = masks[m];
+            for (seat = 1; seat < 1 + PLAYER_COUNT; ++seat)
+                if (g.human_mask & (1u << (seat % 4))) g.player_number[seat % 4] = (u8)n++;
+            game_new_hand(&g, 0xA11CEu + (u32)round * 7919u + (u32)m * 104729u);
+            assert(GAME_VIEWER(&g) == 1 && (g.handoff != 0));
+            verify_inventory_any(&g);
+            for (steps = 0; steps < 4000 && g.phase != PHASE_HAND_OVER && g.phase != PHASE_HAND_WON; ++steps) {
+                int viewer = GAME_VIEWER(&g);
+                if (g.handoff) { ++handoffs; game_handoff_done(&g); continue; }
+                assert(g.human_mask & (1u << viewer));
+                switch (g.phase) {
+                case PHASE_CHARLESTON_RIGHT: case PHASE_CHARLESTON_ACROSS: case PHASE_CHARLESTON_LEFT:
+                case PHASE_SECOND_LEFT: case PHASE_SECOND_ACROSS: case PHASE_SECOND_RIGHT:
+                    assert(!g.blind_config);                       /* single player only */
+                    select_for_viewer(&g, 3); break;
+                case PHASE_SECOND_DECISION: game_confirm_second_charleston(&g, pp_rand(3) != 0); break;
+                case PHASE_COURTESY_COUNT:
+                    g.courtesy_count = (u8)pp_rand(4); game_confirm_courtesy_count(&g); break;
+                case PHASE_COURTESY_SELECT:
+                    assert(g.courtesy_count == g.courtesy_final[viewer] && g.courtesy_count > 0);
+                    select_for_viewer(&g, g.courtesy_count); break;
+                case PHASE_PLAYER_DRAW:
+                    assert(g.current_player == viewer); game_draw_for_player(&g); break;
+                case PHASE_PLAYER_DISCARD:
+                    assert(g.current_player == viewer);
+                    if (g.self_draw_win_ready && game_declare_mahjongg(&g)) break;
+                    g.selected = pp_rand(g.rack_count); ++human_discards[viewer];
+                    game_confirm_player_discard(&g); break;
+                case PHASE_CLAIM_WINDOW:
+                    assert(g.claim_window_for_seat == viewer);
+                    ++windows; window_seats |= 1 << viewer;
+                    if (g.claim_is_mahjongg) { assert(game_claim_confirm(&g)); break; }
+                    if (pp_rand(2)) {
+                        int i;
+                        for (i = 0; i < g.rack_count && g.claim_selected_count < g.claim_group_size - 1; ++i)
+                            game_claim_toggle_tile(&g, i);
+                        if (game_claim_confirm(&g)) { ++claims; break; }
+                    }
+                    game_close_claim_window(&g); break;
+                case PHASE_AI_TURN:
+                    assert(!(g.human_mask & (1u << g.ai_next_seat)) || g.ai_turns_remaining == 0);
+                    game_advance_ai(&g); break;
+                default: assert(0);
+                }
+                verify_inventory_any(&g);
+            }
+            assert(g.phase == PHASE_HAND_OVER || g.phase == PHASE_HAND_WON);
+            if (g.phase == PHASE_HAND_WON) ++wins;
+        }
+    for (m = 0; m < 4; ++m) assert(human_discards[m] > 0);   /* every seat was played by a person */
+    (void)window_seats;
+    printf("PASS: pass and play with 2-4 people (%d hands): Charleston, courtesy and votes per person, "
+           "%d handoffs, %d discards offered to people (%d called), %d wins; all 152 tiles kept.\n",
+           (int)sizeof masks * 25, handoffs, windows, claims, wins);
+}
+
+/* Pass and play: a discard that completes another person's hand is offered
+   to them (the DS is handed over); letting it go passes play on correctly. */
+static void test_pass_and_play_claims(void) {
+    Tile sample[RACK_SIZE];
+    CardMatchResult match;
+    int choice;
+    assert(find_sample_hand(sample,&match));
+    for (choice = 0; choice < 2; ++choice) {
+        static GameState g;
+        int i;
+        memset(&g, 0, sizeof g);
+        g.human_mask = 0x06;                       /* South (P1) and West (P2) */
+        g.viewer = 1; g.player_number[1] = 1; g.player_number[2] = 2;
+        for (i = 0; i < RACK_SIZE - 1; ++i) g.opponents[2][i] = sample[i];
+        g.opponent_counts[2] = RACK_SIZE - 1;
+        g.rack_count = RACK_SIZE;
+        g.rack[0] = sample[RACK_SIZE - 1];
+        for (i = 1; i < RACK_SIZE; ++i) g.rack[i] = (Tile){SUIT_FLOWER, 1};
+        for (i = 0; i < 20; ++i) g.wall[i] = (Tile){SUIT_WIND, WIND_EAST};
+        g.wall_count = 20; g.wall_pos = 0;
+        g.selected = 0; g.phase = PHASE_PLAYER_DISCARD; g.current_player = 1;
+        game_confirm_player_discard(&g);
+        assert(g.phase == PHASE_CLAIM_WINDOW && g.claim_is_mahjongg);
+        assert(GAME_VIEWER(&g) == 2 && g.claim_window_for_seat == 2 && g.handoff);
+        assert(g.rack_count == RACK_SIZE - 1 && g.opponent_counts[1] == RACK_SIZE - 1);
+        game_handoff_done(&g);
+        if (choice == 0) {
+            assert(game_claim_confirm(&g));
+            assert(g.phase == PHASE_HAND_WON && g.winner_seat == 2);
+        } else {
+            game_close_claim_window(&g);
+            /* West plays next anyway (a person): West draws. */
+            assert(g.phase == PHASE_PLAYER_DRAW && g.current_player == 2 && GAME_VIEWER(&g) == 2);
+            game_draw_for_player(&g);
+            assert(g.phase == PHASE_PLAYER_DISCARD && g.rack_count == RACK_SIZE);
+            g.selected = 0;
+            game_confirm_player_discard(&g);
+            /* North and East are computers, then it is South's turn again. */
+            assert(g.phase == PHASE_AI_TURN && g.ai_next_seat == 3 && g.ai_turns_remaining == 2);
+            game_advance_ai(&g); game_advance_ai(&g);
+            if (g.phase == PHASE_AI_TURN) game_advance_ai(&g);
+            assert(g.phase == PHASE_PLAYER_DRAW && g.current_player == 1 && GAME_VIEWER(&g) == 1 && g.handoff);
+        }
+    }
+    puts("PASS: pass and play: a discard that completes another person's hand is offered to them "
+         "(DS handed over); letting it go passes play to the next seat.");
+}
+
 int main(int argc, char **argv) {
     GameState g={0};
     g.blind_pass_enabled=1;   /* these tests cover the optional blind pass */
@@ -581,6 +733,8 @@ int main(int argc, char **argv) {
     test_charleston_directions();
     test_blind_pass();
     test_no_blind_pass_by_default();
+    test_pass_and_play();
+    test_pass_and_play_claims();
     puts("PASS: blind pass is off by default (house rule); passes go straight to choosing 3 tiles.");
     puts("PASS: blind pass of 0-3 tiles forwards incoming tiles unseen; all-3 blind passes at once.");
     puts("PASS: Charleston Right sends South's tiles to West (next in turn); Left sends to East.");

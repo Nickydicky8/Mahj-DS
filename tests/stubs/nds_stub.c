@@ -14,6 +14,35 @@
 
 u16 BG_PALETTE[256];
 u16 BG_PALETTE_SUB[256];
+u16 SPRITE_PALETTE_SUB[256];
+OamState oamSub;
+static u16 sprite_vram[64 * 1024];
+static int sprite_vram_used = 0;
+void vramSetBankD(int bank) { (void)bank; }
+void oamInit(OamState *oam, SpriteMapping mapping, bool extPalette) { (void)mapping; (void)extPalette; memset(oam, 0, sizeof *oam); }
+u16 *oamAllocateGfx(OamState *oam, SpriteSize size, SpriteColorFormat format) {
+    int words = size == SpriteSize_32x64 ? 32 * 64 / 4 : 8 * 16 / 4;
+    u16 *p = &sprite_vram[sprite_vram_used];
+    (void)oam; (void)format;
+    sprite_vram_used += words;
+    if (sprite_vram_used > (int)(sizeof sprite_vram / sizeof sprite_vram[0])) { fprintf(stderr, "FAIL: sprite VRAM\n"); exit(1); }
+    return p;
+}
+void oamSet(OamState *oam, int id, int x, int y, int priority, int palette_alpha, SpriteSize size,
+            SpriteColorFormat format, const void *gfxOffset, int affineIndex, bool sizeDouble,
+            bool hide, bool hflip, bool vflip, bool mosaic) {
+    (void)format; (void)affineIndex; (void)sizeDouble; (void)hflip; (void)vflip; (void)mosaic;
+    if (id < 0 || id >= 128 || !gfxOffset) { fprintf(stderr, "FAIL: bad sprite %d\n", id); exit(1); }
+    oam->sprite[id] = (StubSprite){x, y, priority, palette_alpha, (int)size, hide, gfxOffset};
+}
+void oamClear(OamState *oam, int start, int count) {
+    int i;
+    for (i = start; i < start + count && i < 128; ++i) oam->sprite[i].hidden = 1;
+}
+void oamUpdate(OamState *oam) { ++oam->updates; }
+static int scroll_x[8], scroll_y[8];
+void bgSetScroll(int id, int x, int y) { scroll_x[id & 7] = x; scroll_y[id & 7] = y; }
+void bgUpdate(void) {}
 
 static unsigned long frames_left = 60000, frames_run = 0;
 static u32 rng = 0x2026u;
@@ -28,7 +57,7 @@ static unsigned long scroll_events = 0;
 PrintConsole *consoleInit(PrintConsole *c, int layer, int type, int size, int mapBase,
                           int tileBase, bool mainDisplay, bool loadGraphics) {
     (void)layer; (void)type; (void)size; (void)mapBase; (void)tileBase; (void)loadGraphics;
-    c->screen = mainDisplay ? 0 : 1; c->x = 0; c->y = 0;
+    c->screen = mainDisplay ? 0 : 1; c->x = 0; c->y = 0; c->bgId = mainDisplay ? 6 : 7;
     memset(screen_grid[c->screen], ' ', sizeof screen_grid[c->screen]);
     current = c;
     return c;
@@ -88,7 +117,7 @@ void stub_check_layers(const char *what) {
                 u16 e = map[row * 32 + col];
                 int cell = e & 0x3FF, pal = e >> 12;
                 if (e == 0) continue;
-                if (cell >= gfx_debug_cell_count((GfxScreen)screen) || pal < 1 || pal > 6) {
+                if (cell >= gfx_debug_cell_count((GfxScreen)screen) || (pal > 6 && pal != 15)) {
                     fprintf(stderr, "FAIL (%s): %s screen cell (%d,%d) has bad tile entry 0x%04X\n",
                             what, screen ? "bottom" : "top", col, row, e);
                     exit(1);
@@ -104,8 +133,8 @@ void stub_check_layers(const char *what) {
 }
 
 /* ---- screens reached, for the summary ---- */
-static const char *const markers[] = {"START GAME", "1ST CHARLESTON", "BLIND PASS", "2ND CHARLESTON?",
-    "COURTESY PASS", "YOUR TURN: DRAW", "YOUR TURN: DISCARD", "IS PLAYING",
+static const char *const markers[] = {"START GAME", "HOW MANY PLAYERS?", "PICK YOUR", "1ST CHARLESTON", "BLIND PASS", "2ND CHARLESTON?",
+    "COURTESY PASS", "TURN: DRAW", "TURN: DISCARD", "IS PLAYING",
     "CALL THE DISCARD?", "WALL GAME", "MAH JONGG!", "2026 CARD", "HAND CHECK"};
 #define MARKER_COUNT (int)(sizeof markers / sizeof markers[0])
 static unsigned long marker_frames[MARKER_COUNT];
@@ -161,25 +190,30 @@ void swiWaitForVBlank(void) {
 static u32 next_rand(void) { rng = rng * 1664525u + 1013904223u; return rng >> 8; }
 /* Tests can force the keys for the next scanKeys() (then random again). */
 static int forced = 0;
-static u32 forced_keys = 0;
+static u32 forced_keys = 0, forced_held = 0;
 static int forced_x = 0, forced_y = 0;
-void stub_force_input(u32 keys, int x, int y) { forced = 1; forced_keys = keys; forced_x = x; forced_y = y; }
+static u32 held_now = 0;
+void stub_force_input(u32 keys, int x, int y) { forced = 1; forced_keys = keys; forced_held = keys; forced_x = x; forced_y = y; }
+/* Keys newly pressed this frame (down) and all keys held, e.g. a stylus
+   still on the screen: down 0, held KEY_TOUCH. */
+void stub_force_input2(u32 down, u32 held, int x, int y) { forced = 1; forced_keys = down; forced_held = held; forced_x = x; forced_y = y; }
 void scanKeys(void) {
     static const u32 keys[] = {KEY_A, KEY_A, KEY_A, KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R,
                                KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_START,
                                KEY_SELECT, KEY_TOUCH, KEY_TOUCH, KEY_TOUCH};
     u32 r;
     if (forced) {
-        forced = 0; down_now = forced_keys; touch_x = forced_x; touch_y = forced_y;
+        forced = 0; down_now = forced_keys; held_now = forced_held; touch_x = forced_x; touch_y = forced_y;
         return;
     }
     r = next_rand();
     down_now = (r % 3u == 0) ? keys[(r >> 4) % (sizeof keys / sizeof keys[0])] : 0;
+    held_now = down_now;
     touch_x = (int)(next_rand() % 256u);
     touch_y = (int)(next_rand() % 192u);
 }
 u32 keysDown(void) { return down_now; }
-u32 keysHeld(void) { return down_now; }
+u32 keysHeld(void) { return held_now; }
 void touchRead(touchPosition *t) { t->px = touch_x; t->py = touch_y; }
 
 void videoSetMode(int mode) { (void)mode; }

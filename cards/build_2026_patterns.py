@@ -310,6 +310,9 @@ card=json.loads(CARD_PATH.read_text(encoding='utf-8'))
 assert len(card['hands'])==55
 # Source recheck from the user's clearer 2026-12-03 front photographs.
 card['source'] = 'User-provided 2026 card photographs (2026-12-03); Winds-Dragons counts re-measured 2026-12-04 and confirmed against the League 2026 card listing. Scans are no longer bundled.'
+# Row 5 is printed as two lines joined by -or-: one suit, or two suits.
+card['hands'][4]['alternatives']=['222 444 6666 8888']
+card['hands'][22]['alternatives']=['FFF 11 22 333 DDDD']   # printed without spaces
 card['hands'][35]['notation']='NNNN EEE WWW SSSS'
 card['hands'][35]['alternatives']=['NNN EEEE WWWW SSS']
 card['hands'][35]['printed_rule']='Winds only'

@@ -15,6 +15,11 @@ static u16 shown[2][MAP_ENTRIES];
 static int bg_tiles[2] = {-1, -1};
 static int bg_felt[2] = {-1, -1};
 static int current_theme = 0;
+/* Touch-screen sprites: button pieces and the tile being dragged. */
+#define SPRITE_MAX 128
+static u16 *spr_button[3];
+static u16 *spr_drag;
+static int spr_count = 0, spr_drag_face = -1, spr_ready = 0;
 static int scene_view = GFX_SCENE_GAME;
 
 static inline u16 entry(int cell, int pal) { return (u16)((cell & 0x3FF) | (pal << 12)); }
@@ -48,9 +53,23 @@ static void load_screen(int screen, const u32 *cells, int cell_count,
     bg_felt[screen] = felt;
 }
 
+static void init_sprites(void) {
+    int i;
+    vramSetBankD(VRAM_D_SUB_SPRITE);
+    oamInit(&oamSub, SpriteMapping_1D_32, false);
+    for (i = 0; i < 3; ++i) {
+        spr_button[i] = oamAllocateGfx(&oamSub, SpriteSize_8x16, SpriteColorFormat_16Color);
+        vram_copy16(spr_button[i], (const u16 *)&tileart_button[i * 16], 32);
+    }
+    spr_drag = oamAllocateGfx(&oamSub, SpriteSize_32x64, SpriteColorFormat_16Color);
+    oamClear(&oamSub, 0, SPRITE_MAX);
+    spr_ready = 1;
+}
+
 void gfx_init(int theme) {
     load_screen(GFX_TOP, tileart_small, TILEART_SMALL_CELLS, tileart_bg_top, TILEART_BG_TOP_CELLS);
     load_screen(GFX_BOTTOM, tileart_big, TILEART_BIG_CELLS, tileart_bg_bottom, TILEART_BG_BOTTOM_CELLS);
+    init_sprites();
     gfx_set_theme(theme);
 }
 
@@ -102,10 +121,21 @@ void gfx_set_theme(int theme) {
            codes, so every bank's text colour is set to the theme's). */
         for (i = 0; i < 16; ++i) pal[i * 16 + 15] = tileart_theme_text[theme][screen];
         pal[0] = tileart_theme_backdrop[theme][screen];
-        if (screen == GFX_TOP)
-            for (i = 0; i < 14; ++i) pal[TILEART_PORTRAIT_BANK * 16 + 1 + i] = tileart_portrait_palette[i];
+        /* Player icons: banks 0, 6 and 15 on both screens. */
+        for (i = 0; i < 14; ++i) {
+            pal[0 * 16 + 1 + i] = tileart_icon_palette[0][i];
+            pal[6 * 16 + 1 + i] = tileart_icon_palette[1][i];
+            pal[15 * 16 + 1 + i] = tileart_icon_palette[2][i];
+        }
         load_back(screen);
     }
+    /* Touch-screen sprites: 0 button, 1 pressed button, 2 dragged tile (in
+       the cursor's yellow face colours: it is the tile you are holding). */
+    for (i = 0; i < 4; ++i) {
+        SPRITE_PALETTE_SUB[1 + i] = tileart_theme_button[theme][i];
+        SPRITE_PALETTE_SUB[16 + 1 + i] = tileart_theme_button[theme][4 + i];
+    }
+    for (i = 0; i < 14; ++i) SPRITE_PALETTE_SUB[32 + 1 + i] = tileart_theme_palette[theme][14 + i];
 }
 
 void gfx_scene_view(int view) {
@@ -116,15 +146,53 @@ void gfx_scene_view(int view) {
 
 int gfx_theme_is_deluxe(void) { return tileart_theme_scene[current_theme]; }
 
-void gfx_portrait(int col, int row, int who) {
-    int x, y, base = TILEART_SMALL_PORTRAIT_BASE + who * GFX_SMALL_W * GFX_SMALL_H;
-    if (who < 0 || who > 2) return;
-    for (y = 0; y < GFX_SMALL_H; ++y)
-        for (x = 0; x < GFX_SMALL_W; ++x) {
-            int c = col + x, r = row + y;
+void gfx_icon(GfxScreen screen, int col, int row, int icon) {
+    int x, y, base = (screen == GFX_TOP ? TILEART_SMALL_ICON_BASE : TILEART_BIG_ICON_BASE) + icon * 6;
+    if (icon < 0 || icon >= TILEART_ICON_COUNT) return;
+    for (y = 0; y < 3; ++y)
+        for (x = 0; x < 2; ++x) {
+            int c = col + x, r = row + y, k = icon * 6 + y * 2 + x;
             if (c < 0 || c >= 32 || r < 0 || r >= 24) continue;
-            want[GFX_TOP][r * 32 + c] = entry(base + y * GFX_SMALL_W + x, TILEART_PORTRAIT_BANK);
+            want[screen][r * 32 + c] = entry(base + y * 2 + x, tileart_icon_cell_bank[k]);
         }
+}
+
+void gfx_misc(int col, int row, int cell) {
+    if (col < 0 || col >= 32 || row < 0 || row >= 24) return;
+    want[GFX_TOP][row * 32 + col] = entry(cell, GFX_PAL_NORMAL);
+}
+
+/* ------------------------------------------------------------ sprites */
+static void sprite(int x, int y, int priority, int palette, SpriteSize size, u16 *gfx) {
+    if (!spr_ready || spr_count >= SPRITE_MAX) return;
+    oamSet(&oamSub, spr_count++, x, y, priority, palette, size, SpriteColorFormat_16Color,
+           gfx, -1, false, false, false, false, false);
+}
+
+void gfx_button(int x, int y, int width, int pressed) {
+    int i, pieces = width / 8;
+    for (i = 0; i < pieces; ++i) {
+        int shape = (i == 0) ? 0 : (i == pieces - 1) ? 2 : 1;
+        sprite(x + i * 8, y, 1, pressed ? 1 : 0, SpriteSize_8x16, spr_button[shape]);
+    }
+}
+
+void gfx_drag_tile(int x, int y, int face) {
+    if (!spr_ready || face < 0 || face >= TILEART_FACE_COUNT) return;
+    if (face != spr_drag_face) {
+        /* 32 x 64 sprite, 1D layout: the tile's 4 x 6 cells, then 2 empty rows. */
+        static const u16 blank[16 * 8];
+        vram_copy16(spr_drag, (const u16 *)&tileart_big[(1 + face * 24) * 8], 24 * 16);
+        vram_copy16(spr_drag + 24 * 16, blank, 8 * 16);
+        spr_drag_face = face;
+    }
+    sprite(x, y, 0, 2, SpriteSize_32x64, spr_drag);
+}
+
+int gfx_sprite_count(void) { return spr_count; }
+
+void gfx_vblank(void) {
+    if (spr_ready) oamUpdate(&oamSub);
 }
 
 int gfx_card_strip(int col, int row, int max_cells, const char *text, const char *colors, int highlight) {
@@ -164,10 +232,12 @@ void gfx_logo(int col, int row) {
 
 void gfx_begin(void) {
     memset(want, 0, sizeof want);
+    spr_count = 0;
 }
 
 void gfx_end(void) {
     int s;
+    if (spr_ready && spr_count < SPRITE_MAX) oamClear(&oamSub, spr_count, SPRITE_MAX - spr_count);
     for (s = 0; s < 2; ++s) {
         if (bg_tiles[s] < 0 || memcmp(want[s], shown[s], sizeof want[s]) == 0) continue;
         memcpy(shown[s], want[s], sizeof want[s]);

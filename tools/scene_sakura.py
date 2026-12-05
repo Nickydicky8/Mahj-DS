@@ -10,9 +10,11 @@ Three 256 x 192 pictures (RGB tuples), used by tools/build_tile_art.py:
                            blossom sprigs and text panels
 
 The panel positions follow the text layout in source/render.c/render.h (cells
-are 8 x 8 pixels): header row 0, player panels at rows 1, 4, 7 and 17 (3 rows
-each, columns 0-7), the discard header on row 10, the banner on rows 20-22;
-on the touch screen rows 0-2 and 19-22.
+are 8 x 8 pixels; the text layer sits 1 pixel down and right): the banner on
+row 0 (columns 9-31), player panels for rows 1, 4, 7 and 17 (name and tile
+count on the first two rows, columns 0-8), the discard line on row 10, and
+the message line plus starred hands on rows 20-23; on the touch screen the
+prompt rows 0-1.
 """
 import math
 
@@ -219,11 +221,12 @@ def top_scene(panels=True):
         x, y = 60 + nxt(190), 30 + nxt(110)
         _put(img, x, y, BLOSSOM[1]); _put(img, x + 1, y, BLOSSOM[0])
     if panels:
-        _panel(img, 16, -4, 239, 7)                       # header (row 0)
-        for row in (1, 4, 7, 17):                         # player panels
-            _panel(img, 0, row * 8, 66, row * 8 + 23)
-        _panel(img, 4, 80, 251, 87, radius=2)             # discard header (row 10)
-        _panel(img, -4, 158, 259, 195, top_only=True)     # banner (rows 20-22)
+        _panel(img, 70, -4, 259, 9)                       # banner (row 0, cols 9-31)
+        for row in (1, 4, 7):                             # player panels
+            _panel(img, -4, row * 8 - 3, 66, row * 8 + 19)
+        _panel(img, -4, 136, 66, 155)                     # your panel (rows 17-18)
+        _panel(img, 4, 77, 251, 89, radius=2)             # discard line (row 10)
+        _panel(img, -4, 158, 259, 195, top_only=True)     # message + stars (rows 20-23)
     return img
 
 
@@ -247,6 +250,5 @@ def bottom_scene():
     _branch(img, 258, 96, 244, 110, 2, 1)
     _blossom_cluster(img, 250, 100, 7, nxt); _blossom_cluster(img, 242, 112, 5, nxt)
     _blossom_cluster(img, 2, 130, 6, nxt)
-    _panel(img, -4, -4, 259, 25)                          # rows 0-2
-    _panel(img, -4, 152, 259, 195, top_only=True)         # rows 19-22
+    _panel(img, -4, -4, 259, 18)                          # prompt rows 0-1
     return img

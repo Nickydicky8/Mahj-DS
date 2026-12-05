@@ -40,9 +40,17 @@ const char *gfx_theme_name(int theme);
 void gfx_scene_view(int view);
 u16 gfx_dim_colour(u16 c);   /* the dimmed scene colour (3/8 brightness) */
 int gfx_theme_is_deluxe(void);
-/* Opponent portrait (deluxe theme), 2 x 3 cells on the top screen.
-   who: TILEART_PORTRAIT_NORTH / _WEST / _EAST. */
-void gfx_portrait(int col, int row, int who);
+/* Player icon 0-13 (2 x 3 cells, 16 x 24 px) on either screen. */
+void gfx_icon(GfxScreen screen, int col, int row, int icon);
+/* One small 8x8 icon cell on the top screen (TILEART_MISC_*). */
+void gfx_misc(int col, int row, int cell);
+/* Touch screen sprites, in pixels: a button background (width a multiple
+   of 8, 13 px high) and the tile being dragged by the stylus. */
+void gfx_button(int x, int y, int width, int pressed);
+void gfx_drag_tile(int x, int y, int face);
+int gfx_sprite_count(void);
+/* Call right after swiWaitForVBlank(): sends this frame's sprites. */
+void gfx_vblank(void);
 /* A hand from the card as coloured characters on a cream strip (top screen):
    colors[i] '1'-'3' = printed suit colour, '0' = no suit. Draws nothing and
    returns 0 if text + 2 end caps is wider than max_cells; else cells used. */

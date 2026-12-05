@@ -10,13 +10,15 @@
 #include <string.h>
 
 /* Display. Each frame both screens are drawn into RAM: text into TextScreen
-   buffers (screen.c, sent to the libnds consoles as changed characters only)
-   and pixel-art tiles into tile maps (gfx.c, copied only when changed).
-   Top screen: the table. Bottom (touch) screen: your rack or the card. */
+   buffers (screen.c, sent to the libnds consoles as changed characters only),
+   pixel-art tiles into tile maps (gfx.c, copied only when changed) and touch
+   buttons as sprites. Top screen: the table, or the card. Bottom (touch)
+   screen: the rack of the player holding the DS, with touch buttons. */
 
 static PrintConsole topConsole;
 static PrintConsole bottomConsole;
 static TextScreen topWant, topShown, bottomWant, bottomShown;
+static unsigned frame_counter;
 
 static const char *const seat_names[PLAYER_COUNT] = {"EAST", "SOUTH", "WEST", "NORTH"};
 
@@ -40,6 +42,11 @@ void render_init(void) {
     consoleInit(&bottomConsole, 0, BgType_Text4bpp, BgSize_T_256x256, 31, 0, false, true);
     consoleSelect(&topConsole);    consoleClear();
     consoleSelect(&bottomConsole); consoleClear();
+    /* Text sits 1 pixel right and down: a little room from every edge and
+       panel border (the letters still stay inside their own 8 x 8 cell). */
+    if (topConsole.bgId >= 0 && topConsole.bgId < 8) bgSetScroll(topConsole.bgId, -1, -1);
+    if (bottomConsole.bgId >= 0 && bottomConsole.bgId < 8) bgSetScroll(bottomConsole.bgId, -1, -1);
+    bgUpdate();
     /* Tile and felt layers under the text, coloured by the default theme
        (Midnight Brass); gfx_set_theme also sets the backdrops and text colour. */
     gfx_init(0);
@@ -47,16 +54,101 @@ void render_init(void) {
     scr_clear(&bottomShown);
 }
 
+/* ---------------------------------------------------------- touch buttons */
+
+#define MAX_BUTTONS 16
+typedef struct { u32 key; short x, y, w, h; } Button;
+static Button buttons[MAX_BUTTONS];
+static int button_count, lit_button = -1, lit_frames;
+typedef struct { u32 key; const char *label; } ButtonSpec;
+
+/* A row of touch buttons on text row `row`, centred. Each shows its label
+   ("A: draw") on a sprite background; touching it presses that key. */
+static void button_row(int row, const ButtonSpec *specs, int n) {
+    TextScreen *s = &bottomWant;
+    int i, total = 0, col;
+    for (i = 0; i < n; ++i) total += (int)strlen(specs[i].label) + 2 + (i ? 1 : 0);
+    col = (32 - total) / 2;
+    if (col < 0) col = 0;
+    for (i = 0; i < n && button_count < MAX_BUTTONS; ++i) {
+        int w = (int)strlen(specs[i].label) + 2;
+        Button *b = &buttons[button_count];
+        if (col + w > 32) break;
+        b->key = specs[i].key;
+        b->x = (short)(col * 8); b->y = (short)(row * 8 - 2); b->w = (short)(w * 8); b->h = 13;
+        gfx_button(b->x, b->y, b->w, button_count == lit_button && lit_frames > 0);
+        scr_text(s, row, col + 1, "%s", specs[i].label);
+        ++button_count;
+        col += w + 1;
+    }
+}
+#define BUTTONS(row, ...) do { static const ButtonSpec spec_[] = { __VA_ARGS__ }; \
+    button_row(row, spec_, (int)(sizeof spec_ / sizeof spec_[0])); } while (0)
+
+int render_button_at(int px, int py, u32 *key) {
+    int i;
+    for (i = 0; i < button_count; ++i) {
+        const Button *b = &buttons[i];
+        if (px >= b->x && px < b->x + b->w && py >= b->y - 1 && py < b->y + b->h + 1) {
+            if (key) *key = b->key;
+            lit_button = i; lit_frames = 8;
+            return 1;
+        }
+    }
+    return 0;
+}
+int render_button_count(void) { return button_count; }
+
+static void begin_frame(void) {
+    gfx_begin();
+    button_count = 0;
+    ++frame_counter;
+    if (lit_frames > 0) --lit_frames;
+}
+static void end_frame(void) {
+    gfx_end();
+    scr_present(&topWant, &topShown, emit_to_console, &topConsole);
+    scr_present(&bottomWant, &bottomShown, emit_to_console, &bottomConsole);
+}
+
 /* ---------------------------------------------------------------- helpers */
 
 static void label_of(Tile t, char out[4]) { tile_label(t, out); }
 
+/* Text wider than `width` scrolls slowly (with a pause at each end). */
+static void marquee(TextScreen *s, int row, int col, int width, const char *text, unsigned since) {
+    int len = (int)strlen(text), over = len - width, off, t;
+    if (over <= 0) { scr_fit(s, row, col, width, text); return; }
+    t = (int)(((frame_counter - since) / 8) % (unsigned)(over + 24));
+    off = t < 12 ? 0 : (t - 12 > over ? over : t - 12);
+    scr_fit(s, row, col, width, text + off);
+}
+/* Text wider than `width` is cut at a word with ".." added. */
+static void cropped(TextScreen *s, int row, int col, int width, const char *text) {
+    char buf[64];
+    int len = (int)strlen(text), cut;
+    if (len <= width) { scr_fit(s, row, col, width, text); return; }
+    cut = width - 2;
+    {   /* back up to a word break if one is close, else cut mid-word */
+        int k = cut;
+        while (k > cut - 5 && text[k] != ' ') --k;
+        if (text[k] == ' ') cut = k;
+    }
+    if (cut >= (int)sizeof buf - 3) cut = (int)sizeof buf - 3;
+    memcpy(buf, text, (size_t)cut);
+    while (cut > 0 && (buf[cut - 1] == ' ' || buf[cut - 1] == ';' || buf[cut - 1] == ',')) --cut;
+    buf[cut] = '.'; buf[cut + 1] = '.'; buf[cut + 2] = '\0';
+    scr_fit(s, row, col, width, buf);
+}
+
+static int viewer(const GameState *g) { return GAME_VIEWER(g); }
+
 static int player_card_matches(const GameState *game, CardMatchResult matches[8]) {
     CardExposureGroup groups[MAX_EXPOSURES];
-    int i, j, count = 0, exposed_tiles = 0;
+    int i, j, count = 0, exposed_tiles = 0, me = viewer(game);
     if (!game) return 0;
-    for (i = 0; i < game->exposure_count[1] && i < MAX_EXPOSURES; ++i) {
-        const Exposure *source = &game->exposures[1][i];
+    for (i = 0; i < game->exposure_count[me] && i < MAX_EXPOSURES; ++i) {
+        const Exposure *source = &game->exposures[me][i];
         CardExposureGroup *target = &groups[count++];
         if (source->count > 6) return 0;
         target->count = source->count;
@@ -69,7 +161,7 @@ static int player_card_matches(const GameState *game, CardMatchResult matches[8]
 }
 
 static int seat_tile_count(const GameState *g, int seat) {
-    return seat == 1 ? g->rack_count : g->opponent_counts[seat];
+    return seat == viewer(g) ? g->rack_count : g->opponent_counts[seat];
 }
 
 static int phase_is_pass(int phase) {
@@ -94,10 +186,18 @@ static const char *group_name(int size) {
     return size == 3 ? "PUNG" : size == 4 ? "KONG" : size == 5 ? "QUINT" : "SEXTET";
 }
 
+/* "YOU" in single player; "P2" for people in pass and play; "CPU" otherwise. */
+static void player_tag(const GameState *g, int seat, char out[4]) {
+    if (!GAME_IS_HUMAN(g, seat)) snprintf(out, 4, "CPU");
+    else if (game_human_count(g) == 1) snprintf(out, 4, "YOU");
+    else { out[0] = 'P'; out[1] = (char)('0' + g->player_number[seat] % 10); out[2] = 0; }
+}
+
 /* ------------------------------------------------------------ top screen */
 
 /* Exposed groups as small tiles from (row, col0), at most `width` cells wide.
-   A one-cell gap separates groups when there is room. */
+   A one-cell gap separates groups when there is room. Returns how many
+   tiles did not fit. */
 static int draw_exposures(const GameState *g, int seat, int row, int col0, int width) {
     int e, t, total = 0, groups = g->exposure_count[seat], col = col0, gap, hidden = 0;
     for (e = 0; e < groups && e < MAX_EXPOSURES; ++e) total += g->exposures[seat][e].count;
@@ -118,49 +218,87 @@ static int draw_exposures(const GameState *g, int seat, int row, int col0, int w
     return hidden;
 }
 
-/* One player's band on the top screen (3 rows from `row`): a badge (the
-   seat's wind tile, or a portrait in the deluxe theme), the name with '>'
-   when it is their turn, the tile count, and their exposed groups. */
-static void draw_player_band(const GameState *g, int seat, int row, int count, int active) {
+/* One player's band (3 rows from `row`): their icon, seat name, a turn
+   marker, the tile count with YOU / P2 / CPU, and their exposed groups. */
+static void draw_player_band(const GameState *g, int seat, int row, int active) {
     TextScreen *s = &topWant;
+    char tag[4];
     int hidden;
-    if (gfx_theme_is_deluxe() && seat != 1)
-        gfx_portrait(0, row, seat == 3 ? TILEART_PORTRAIT_NORTH : seat == 2 ? TILEART_PORTRAIT_WEST
-                                                                             : TILEART_PORTRAIT_EAST);
-    else
-        gfx_small_tile(0, row, TILEART_FACE_EAST + seat, active ? GFX_PAL_LIT : GFX_PAL_NORMAL);
-    scr_text(s, row, 2, "%c%s", active ? '>' : ' ', seat == 1 ? "YOU" : seat_names[seat]);
-    scr_text(s, row + 1, 3, "%d", count);
+    gfx_icon(GFX_TOP, 0, row, g->player_icon[seat]);
+    scr_text(s, row, 2, "%s", seat_names[seat]);
+    if (active) gfx_misc(7, row, TILEART_MISC_TURN);
+    player_tag(g, seat, tag);
+    scr_text(s, row + 1, 2, "%2d", seat_tile_count(g, seat));
+    gfx_misc(4, row + 1, TILEART_MISC_TILES);
+    scr_text(s, row + 1, 5, "%s", tag);
     hidden = draw_exposures(g, seat, row, TOP_TILES_COL, 32 - TOP_TILES_COL);
-    if (hidden) scr_text(s, row + 2, 3, "+%d", hidden);
-    else scr_text(s, row + 2, 3, "tiles");
+    if (hidden) scr_text(s, row + 2, 2, "+%d", hidden);
+}
+
+/* A card line as a strip with its label and value: "5a  222 444 6666 8888  X25". */
+static void star_strip(int col, int row, int line_index) {
+    const CardLine *line = card_line_get(line_index);
+    const CardCatalogEntry *row_info;
+    char text[40], colours[40];
+    int n;
+    if (!line) return;
+    row_info = card_catalog_get(line->row);
+    n = snprintf(text, sizeof text, "%-3s %s %c%d", line->label, line->notation,
+                 row_info && row_info->concealed ? 'C' : 'X', row_info ? row_info->points : 0);
+    if (n <= 0 || n >= (int)sizeof text) return;
+    memset(colours, '0', (size_t)n);
+    colours[n] = '\0';
+    memcpy(colours + 4, line->colors, strlen(line->colors));
+    gfx_card_strip(col, row, 32 - col, text, colours, 0);
+}
+
+static void center_in(TextScreen *s, int row, int col0, int width, const char *text) {
+    int len = (int)strlen(text);
+    if (len > width) len = width;
+    scr_fit(s, row, col0 + (width - len) / 2, width, text);
 }
 
 static void draw_table(const GameState *g) {
     TextScreen *s = &topWant;
-    char name[4];
-    int i, seat, first;
-    static const int order[3] = {3, 2, 0};   /* North, West, East */
+    char name[4], banner[40];
+    int i, first, me = viewer(g), stars = 0;
+    static unsigned status_since;
+    static char last_status[64];
 
     scr_clear(s);
-    scr_center(s, 0, "MAHJ DS   Hand %d   Wall %d", g->hand_number, g->wall_count - g->wall_pos);
+    /* Banner (row 0, right of the first player's band). */
+    switch (g->phase) {
+    case PHASE_CHARLESTON_RIGHT: case PHASE_CHARLESTON_ACROSS: case PHASE_CHARLESTON_LEFT:
+        snprintf(banner, sizeof banner, "1ST CHARLESTON: %s", pass_direction(g->phase)); break;
+    case PHASE_SECOND_LEFT: case PHASE_SECOND_ACROSS: case PHASE_SECOND_RIGHT:
+        snprintf(banner, sizeof banner, "2ND CHARLESTON: %s", pass_direction(g->phase)); break;
+    case PHASE_SECOND_DECISION: snprintf(banner, sizeof banner, "2ND CHARLESTON?"); break;
+    case PHASE_COURTESY_COUNT: case PHASE_COURTESY_SELECT: snprintf(banner, sizeof banner, "COURTESY PASS"); break;
+    case PHASE_PLAYER_DRAW:    snprintf(banner, sizeof banner, "%s TURN: DRAW", game_human_count(g) > 1 ? seat_names[me] : "YOUR"); break;
+    case PHASE_PLAYER_DISCARD: snprintf(banner, sizeof banner, "%s TURN: DISCARD", game_human_count(g) > 1 ? seat_names[me] : "YOUR"); break;
+    case PHASE_AI_TURN:        snprintf(banner, sizeof banner, "%s IS PLAYING", seat_names[g->ai_next_seat % PLAYER_COUNT]); break;
+    case PHASE_CLAIM_WINDOW:   snprintf(banner, sizeof banner, "CALL THE DISCARD?"); break;
+    case PHASE_HAND_WON:       snprintf(banner, sizeof banner, "MAH JONGG!"); break;
+    case PHASE_HAND_OVER:      snprintf(banner, sizeof banner, "WALL GAME - NO WINNER"); break;
+    default:                   snprintf(banner, sizeof banner, "MAHJ DS"); break;
+    }
+    if (g->view_mode == VIEW_ANALYSIS) snprintf(banner, sizeof banner, "HAND CHECK");
+    center_in(s, 0, 9, 23, banner);
 
-    /* Opponents: name and hand size on the left, exposed tiles on the right.
-       '>' marks whose turn it is. */
+    /* The other players around you: across, on your right, on your left. */
     for (i = 0; i < 3; ++i) {
-        seat = order[i];
-        draw_player_band(g, seat, TOP_SEAT_ROW0 + i * GFX_SMALL_H, seat_tile_count(g, seat),
-                         g->ai_next_seat == seat && g->phase == PHASE_AI_TURN);
+        static const int offset[3] = {2, 1, 3};
+        int seat = (me + offset[i]) % PLAYER_COUNT;
+        int active = (g->phase == PHASE_AI_TURN && g->ai_next_seat == seat) ||
+                     ((g->phase == PHASE_PLAYER_DRAW || g->phase == PHASE_PLAYER_DISCARD) &&
+                      g->current_player == seat);
+        draw_player_band(g, seat, TOP_SEAT_ROW0 + i * GFX_SMALL_H, active);
     }
 
     /* Discards: the newest 28, 14 per row; the latest is highlighted. */
-    if (g->discard_count > 0) {
-        label_of(g->discards[g->discard_count - 1], name);
-        scr_text(s, TOP_DISCARD_ROW - 1, 1, "DISCARDS %d  last %s (%s)", g->discard_count, name,
-                 seat_names[g->discard_owner[g->discard_count - 1] % PLAYER_COUNT]);
-    } else {
-        scr_text(s, TOP_DISCARD_ROW - 1, 1, "DISCARDS 0");
-    }
+    scr_text(s, TOP_DISCARD_ROW - 1, 1, "DISCARDS %-3d last %-5s WALL %d", g->discard_count,
+             g->discard_count ? seat_names[g->discard_owner[g->discard_count - 1] % PLAYER_COUNT] : "-",
+             g->wall_count - g->wall_pos);
     first = g->discard_count > TOP_DISCARDS_SHOWN ? g->discard_count - TOP_DISCARDS_SHOWN : 0;
     for (i = first; i < g->discard_count; ++i) {
         int k = i - first;
@@ -169,31 +307,24 @@ static void draw_table(const GameState *g) {
                        i == g->discard_count - 1 ? GFX_PAL_LIT : GFX_PAL_NORMAL);
     }
 
-    /* You: exposures only (your rack is on the touch screen). */
-    draw_player_band(g, 1, TOP_YOU_ROW, g->rack_count,
-                     g->phase == PHASE_PLAYER_DRAW || g->phase == PHASE_PLAYER_DISCARD);
+    /* You: icon and exposures (your rack is on the touch screen). */
+    draw_player_band(g, me, TOP_YOU_ROW, game_viewer_is_human_turn(g));
 
-    /* Phase banner and the latest game message. */
-    if (g->view_mode == VIEW_ANALYSIS)   scr_center(s, 20, "HAND CHECK - B: back to rack");
-    else {
-        switch (g->phase) {
-        case PHASE_CHARLESTON_RIGHT: case PHASE_CHARLESTON_ACROSS: case PHASE_CHARLESTON_LEFT:
-            scr_center(s, 20, "1ST CHARLESTON: PASS %s", pass_direction(g->phase)); break;
-        case PHASE_SECOND_LEFT: case PHASE_SECOND_ACROSS: case PHASE_SECOND_RIGHT:
-            scr_center(s, 20, "2ND CHARLESTON: PASS %s", pass_direction(g->phase)); break;
-        case PHASE_SECOND_DECISION:  scr_center(s, 20, "2ND CHARLESTON?"); break;
-        case PHASE_COURTESY_COUNT: case PHASE_COURTESY_SELECT:
-                                     scr_center(s, 20, "COURTESY PASS"); break;
-        case PHASE_PLAYER_DRAW:      scr_center(s, 20, "YOUR TURN: DRAW"); break;
-        case PHASE_PLAYER_DISCARD:   scr_center(s, 20, "YOUR TURN: DISCARD"); break;
-        case PHASE_AI_TURN:          scr_center(s, 20, "%s IS PLAYING", seat_names[g->ai_next_seat % PLAYER_COUNT]); break;
-        case PHASE_CLAIM_WINDOW:     scr_center(s, 20, "CALL THE DISCARD?"); break;
-        case PHASE_HAND_WON:         scr_center(s, 20, "MAH JONGG!"); break;
-        case PHASE_HAND_OVER:        scr_center(s, 20, "WALL GAME - NO WINNER"); break;
-        default:                     scr_center(s, 20, "MAHJ DS"); break;
-        }
+    /* The latest message, then your starred card lines. */
+    if (strcmp(last_status, g->status) != 0) {
+        snprintf(last_status, sizeof last_status, "%s", g->status);
+        status_since = frame_counter;
     }
-    scr_wrap(s, 21, 1, 30, 2, g->status);
+    marquee(s, TOP_STATUS_ROW, 1, 30, g->status, status_since);
+    for (i = 0; i < 3 && !g->handoff; ++i) {      /* stars stay hidden until the player is ready */
+        int line = g->starred[me][i] - 1;
+        if (line < 0) continue;
+        gfx_misc(0, TOP_STAR_ROW + stars, TILEART_MISC_STAR);
+        star_strip(1, TOP_STAR_ROW + stars, line);
+        ++stars;
+    }
+    if (!stars && !g->handoff) scr_text(s, TOP_STAR_ROW, 1, "Star 3 card lines: X, SELECT");
+    (void)name; (void)label_of;
 }
 
 /* --------------------------------------------------------- bottom: rack */
@@ -205,24 +336,35 @@ static int in_list(const u8 *list, int count, int index) {
 }
 
 /* Your rack as big tiles: two rows of 7 on wooden ledges. Chosen tiles are
-   raised one cell; the cursor tile is yellow with an arrow on the ledge. */
+   raised one cell; the cursor tile is yellow with an arrow on the ledge.
+   While the stylus drags a tile, the others close up around a gap where it
+   will land, and the tile itself follows the stylus (a sprite). */
 static void draw_rack_tiles(const GameState *g) {
-    int i, arrow[2] = {-1, -1};
-    for (i = 0; i < RACK_SIZE; ++i) {
-        int r = i < 7 ? 0 : 1;
+    int order[RACK_SIZE], n = 0, i, slot, arrow[2] = {-1, -1};
+    int dragging = g->drag_from < g->rack_count && g->drag_to < g->rack_count;
+    for (i = 0; i < g->rack_count; ++i) if (!dragging || i != g->drag_from) order[n++] = i;
+    if (dragging) {
+        for (i = n; i > g->drag_to; --i) order[i] = order[i - 1];
+        order[g->drag_to] = -1;                 /* the gap */
+        ++n;
+    }
+    for (slot = 0; slot < RACK_SIZE; ++slot) {
+        int r = slot < 7 ? 0 : 1;
         int row = r == 0 ? RACK_TILE_ROW0 : RACK_TILE_ROW1;
-        int col = RACK_TILE_COL0 + (i % 7) * RACK_TILE_W;
-        int chosen = 0;
-        if (i >= g->rack_count) { gfx_big_tile(col, row, TILEART_FACE_EMPTY, GFX_PAL_NORMAL); continue; }
+        int col = RACK_TILE_COL0 + (slot % 7) * RACK_TILE_W;
+        int index = slot < n ? order[slot] : -2, chosen;
+        if (index < 0) { gfx_big_tile(col, row, TILEART_FACE_EMPTY, GFX_PAL_NORMAL); continue; }
         chosen = (g->phase == PHASE_CLAIM_WINDOW)
-            ? in_list(g->claim_selected, g->claim_selected_count, i)
-            : in_list(g->pass_selected, g->pass_selected_count, i);
-        gfx_big_tile(col, row - (chosen ? 1 : 0), gfx_face_of(g->rack[i]),
-                     i == g->selected ? GFX_PAL_CURSOR : GFX_PAL_NORMAL);
-        if (i == g->selected) arrow[r] = col + 1;
+            ? in_list(g->claim_selected, g->claim_selected_count, index)
+            : in_list(g->pass_selected, g->pass_selected_count, index);
+        gfx_big_tile(col, row - (chosen ? 1 : 0), gfx_face_of(g->rack[index]),
+                     index == g->selected && !dragging ? GFX_PAL_CURSOR : GFX_PAL_NORMAL);
+        if (index == g->selected && !dragging) arrow[r] = col + 1;
     }
     gfx_ledge(RACK_TILE_ROW0 + RACK_TILE_H, 1, 30, arrow[0]);
     gfx_ledge(RACK_TILE_ROW1 + RACK_TILE_H, 1, 30, arrow[1]);
+    if (dragging)
+        gfx_drag_tile(g->drag_x - 16, g->drag_y - 24, gfx_face_of(g->rack[g->drag_from]));
 }
 
 static void draw_rack(const GameState *g) {
@@ -231,102 +373,107 @@ static void draw_rack(const GameState *g) {
     int target;
 
     scr_clear(s);
-    scr_text(s, 0, 1, "YOUR RACK");
-    scr_text(s, 0, 22, "%2d tiles", g->rack_count);
+    scr_text(s, 0, 24, "%2d tiles", g->rack_count);
     draw_rack_tiles(g);
 
     if (g->view_mode == VIEW_TYPED_CARD) {
         /* The card is on the top screen; the rack stays here to compare. */
-        scr_text(s, 1, 1, "THE 2026 CARD is on top.");
-        scr_text(s, 2, 1, "Compare it with your rack.");
-        scr_text(s, 19, 1, "UP/DOWN: hand  L/R: page");
-        scr_text(s, 20, 1, "A: hand details");
-        scr_text(s, 21, 1, "B: close the card");
-        scr_text(s, 22, 1, "Wall %2d  Discards %3d", g->wall_count - g->wall_pos, g->discard_count);
+        scr_text(s, 0, 1, "THE CARD is on top");
+        scr_text(s, 1, 1, "Compare it with your rack.");
+        BUTTONS(BUTTON_ROW0, {KEY_UP, "UP: prev"}, {KEY_DOWN, "DOWN: next"});
+        BUTTONS(BUTTON_ROW0 + 2, {KEY_L, "L: page"}, {KEY_R, "R: page"}, {KEY_A, "A: info"});
+        BUTTONS(BUTTON_ROW0 + 4, {KEY_SELECT, "SELECT: star"}, {KEY_B, "B: close"});
         return;
     }
 
-    /* Rows 1-2: what to do now. Rows 19-21: the buttons that apply. */
+    /* Rows 0-1: what to do now. Rows 18-22: touch buttons (with keys). */
     target = game_pass_target(g);
     if (phase_is_pass(g->phase) && is_blind_phase(g->phase) && g->blind_config) {
-        scr_text(s, 1, 1, "BLIND PASS? Pass incoming");
-        scr_text(s, 2, 1, "tiles on unseen:  < %d >", g->blind_count);
-        scr_text(s, 19, 1, "LEFT/RIGHT: number of tiles");
-        scr_text(s, 20, 1, "A: confirm  (0 = no blind)");
+        scr_text(s, 0, 1, "BLIND PASS?  < %d >", g->blind_count);
+        scr_text(s, 1, 1, "Pass incoming tiles on unseen");
+        BUTTONS(BUTTON_ROW0, {KEY_LEFT, "LEFT: fewer"}, {KEY_RIGHT, "RIGHT: more"});
+        BUTTONS(BUTTON_ROW0 + 2, {KEY_A, "A: confirm (0 = none)"});
     } else if (phase_is_pass(g->phase)) {
-        scr_text(s, 1, 1, "PASS %s: choose %d tile%s", pass_direction(g->phase), target, target == 1 ? "" : "s");
+        scr_text(s, 0, 1, "PASS %s: choose %d", pass_direction(g->phase), target);
         if (is_blind_phase(g->phase) && g->blind_count)
-            scr_text(s, 2, 1, "+%d blind   chosen %d/%d", g->blind_count, g->pass_selected_count, target);
+            scr_text(s, 1, 1, "+%d blind, chosen %d/%d", g->blind_count, g->pass_selected_count, target);
         else
-            scr_text(s, 2, 1, "chosen %d/%d", g->pass_selected_count, target);
-        scr_text(s, 19, 1, "Tap a tile, or D-pad + A");
-        scr_text(s, 20, 1, "B: clear   X: card   Y: check");
-        scr_text(s, 21, 1, "START: sort   Jokers stay");
+            scr_text(s, 1, 1, "Chosen %d/%d  (Jokers stay)", g->pass_selected_count, target);
+        BUTTONS(BUTTON_ROW0, {KEY_B, "B: clear"}, {KEY_X, "X: card"}, {KEY_Y, "Y: check"});
+        BUTTONS(BUTTON_ROW0 + 2, {KEY_START, "START: sort rack"});
     } else if (g->phase == PHASE_SECOND_DECISION) {
-        scr_text(s, 1, 1, "SECOND CHARLESTON? (optional)");
-        scr_text(s, 2, 1, g->second_charleston ? "    [YES]    no" : "     yes    [NO]");
-        scr_text(s, 19, 1, "LEFT/RIGHT: change");
-        scr_text(s, 20, 1, "A: confirm");
+        scr_text(s, 0, 1, "SECOND CHARLESTON? (optional)");
+        scr_text(s, 1, 1, g->second_charleston ? "   [YES]    no" : "    yes    [NO]");
+        BUTTONS(BUTTON_ROW0, {KEY_LEFT, "LEFT: yes"}, {KEY_RIGHT, "RIGHT: no"});
+        BUTTONS(BUTTON_ROW0 + 2, {KEY_A, "A: confirm"}, {KEY_X, "X: card"}, {KEY_Y, "Y: check"});
     } else if (g->phase == PHASE_COURTESY_COUNT) {
-        scr_text(s, 1, 1, "COURTESY PASS with ACROSS");
-        scr_text(s, 2, 1, "tiles to swap:  < %d >", g->courtesy_count);
-        scr_text(s, 19, 1, "LEFT/RIGHT: change number");
-        scr_text(s, 20, 1, "A: confirm");
+        scr_text(s, 0, 1, "COURTESY PASS with ACROSS");
+        scr_text(s, 1, 1, "Tiles to swap:  < %d >", g->courtesy_count);
+        BUTTONS(BUTTON_ROW0, {KEY_LEFT, "LEFT: fewer"}, {KEY_RIGHT, "RIGHT: more"});
+        BUTTONS(BUTTON_ROW0 + 2, {KEY_A, "A: confirm"}, {KEY_X, "X: card"}, {KEY_Y, "Y: check"});
     } else if (g->phase == PHASE_COURTESY_SELECT) {
-        scr_text(s, 1, 1, "COURTESY: choose %d tile%s", target, target == 1 ? "" : "s");
-        scr_text(s, 2, 1, "chosen %d/%d", g->pass_selected_count, target);
-        scr_text(s, 19, 1, "Tap a tile, or D-pad + A");
-        scr_text(s, 20, 1, "B: clear choices");
+        scr_text(s, 0, 1, "COURTESY: choose %d tile%s", target, target == 1 ? "" : "s");
+        scr_text(s, 1, 1, "Chosen %d/%d", g->pass_selected_count, target);
+        BUTTONS(BUTTON_ROW0, {KEY_B, "B: clear"}, {KEY_X, "X: card"}, {KEY_Y, "Y: check"});
+        BUTTONS(BUTTON_ROW0 + 2, {KEY_START, "START: sort rack"});
     } else if (g->phase == PHASE_PLAYER_DRAW) {
-        scr_text(s, 1, 1, "YOUR TURN");
-        scr_text(s, 2, 1, "Press A to draw a tile");
-        scr_text(s, 19, 1, "A: draw   X: card");
-        scr_text(s, 20, 1, "Y: check hand  START: sort");
+        scr_text(s, 0, 1, "YOUR TURN");
+        scr_text(s, 1, 1, "Draw a tile from the wall.");
+        BUTTONS(BUTTON_ROW0, {KEY_A, "A: draw"}, {KEY_X, "X: card"}, {KEY_Y, "Y: check"});
+        BUTTONS(BUTTON_ROW0 + 2, {KEY_START, "START: sort rack"});
     } else if (g->phase == PHASE_PLAYER_DISCARD && g->exchange_mode) {
-        scr_text(s, 1, 1, "JOKER SWAP  (see top screen)");
-        scr_text(s, 2, 1, "%s group %d, Joker %d",
+        scr_text(s, 0, 1, "JOKER SWAP: tap your tile");
+        scr_text(s, 1, 1, "%s group %d, Joker %d",
                  seat_names[g->exchange_seat % PLAYER_COUNT], g->exchange_exposure + 1,
                  g->exchange_joker_position + 1);
-        scr_text(s, 19, 1, "L/R: group   X: Joker");
-        scr_text(s, 20, 1, "Pick your matching tile");
-        scr_text(s, 21, 1, "A: swap   B: done");
+        BUTTONS(BUTTON_ROW0, {KEY_L, "L: group"}, {KEY_R, "R: group"}, {KEY_X, "X: Joker"});
+        BUTTONS(BUTTON_ROW0 + 2, {KEY_A, "A: swap"}, {KEY_B, "B: done"});
     } else if (g->phase == PHASE_PLAYER_DISCARD) {
-        scr_text(s, 1, 1, "YOUR TURN: DISCARD");
-        scr_text(s, 2, 1, "Choose a tile to throw away");
-        scr_text(s, 19, 1, "A: discard   Y: Mah Jongg?");
-        scr_text(s, 20, 1, "SELECT: Joker swap  X: card");
-        scr_text(s, 21, 1, "START: sort rack");
+        scr_text(s, 0, 1, "YOUR TURN: DISCARD");
+        scr_text(s, 1, 1, "Choose a tile to discard...");
+        BUTTONS(BUTTON_ROW0, {KEY_A, "A: discard"}, {KEY_Y, "Y: Mah Jongg?"});
+        BUTTONS(BUTTON_ROW0 + 2, {KEY_SELECT, "SELECT: Joker swap"}, {KEY_X, "X: card"});
+        BUTTONS(BUTTON_ROW0 + 4, {KEY_START, "START: sort rack"});
     } else if (g->phase == PHASE_CLAIM_WINDOW && g->claim_is_mahjongg) {
         label_of(g->pending_discard, name);
-        scr_text(s, 1, 1, "%s discarded %s", seat_names[g->pending_discard_owner % PLAYER_COUNT], name);
-        scr_text(s, 2, 1, "It completes your hand!");
-        scr_text(s, 19, 1, "Y: MAH JONGG!");
-        scr_text(s, 20, 1, "B: let it go");
+        scr_text(s, 0, 1, "%s discarded %s", seat_names[g->pending_discard_owner % PLAYER_COUNT], name);
+        scr_text(s, 1, 1, "It completes your hand!");
+        BUTTONS(BUTTON_ROW0, {KEY_Y, "Y: MAH JONGG!"}, {KEY_B, "B: let it go"});
     } else if (g->phase == PHASE_CLAIM_WINDOW) {
         label_of(g->pending_discard, name);
-        scr_text(s, 1, 1, "%s discarded %s. Call it?", seat_names[g->pending_discard_owner % PLAYER_COUNT], name);
-        scr_text(s, 2, 1, "%s: choose %d more %s/Joker", group_name(g->claim_group_size),
+        scr_text(s, 0, 1, "%s discarded %s. Call it?", seat_names[g->pending_discard_owner % PLAYER_COUNT], name);
+        scr_text(s, 1, 1, "%s: choose %d more %s/Joker", group_name(g->claim_group_size),
                  g->claim_group_size - 1, name);
-        scr_text(s, 19, 1, "L/R: pung/kong/quint");
-        scr_text(s, 20, 1, "Tap or D-pad + A: choose");
-        scr_text(s, 21, 1, "Y: call it   B: let it go");
+        BUTTONS(BUTTON_ROW0, {KEY_L, "L: smaller"}, {KEY_R, "R: bigger"}, {KEY_A, "A: choose"});
+        BUTTONS(BUTTON_ROW0 + 2, {KEY_Y, "Y: call it"}, {KEY_B, "B: let it go"});
+        BUTTONS(BUTTON_ROW0 + 4, {KEY_X, "X: card"});
     } else if (g->phase == PHASE_AI_TURN) {
-        scr_text(s, 1, 1, "Opponents are playing...");
-        scr_text(s, 19, 1, "X: card   Y: check hand");
-        scr_text(s, 20, 1, "START: sort rack");
+        scr_text(s, 0, 1, "Opponents are playing...");
+        BUTTONS(BUTTON_ROW0, {KEY_X, "X: card"}, {KEY_Y, "Y: check"});
+        BUTTONS(BUTTON_ROW0 + 2, {KEY_START, "START: sort rack"});
     } else if (g->phase == PHASE_HAND_WON) {
-        scr_text(s, 1, 1, "%s WINS - MAH JONGG!", seat_names[g->winner_seat % PLAYER_COUNT]);
-        scr_fit(s, 2, 1, 30, g->winning_notation);
-        scr_text(s, 19, 1, "Hand value: %d points", g->winning_points);
-        scr_text(s, 20, 1, "START: next hand");
-        scr_text(s, 21, 1, "B: main menu");
+        scr_text(s, 0, 1, "%s WINS - MAH JONGG!", seat_names[g->winner_seat % PLAYER_COUNT]);
+        scr_fit(s, 1, 1, 30, g->winning_notation);
+        scr_text(s, 2, 1, "Hand value: %d points", g->winning_points);
+        BUTTONS(BUTTON_ROW0, {KEY_START, "START: next hand"}, {KEY_B, "B: main menu"});
     } else if (g->phase == PHASE_HAND_OVER) {
-        scr_text(s, 1, 1, "WALL GAME");
-        scr_text(s, 2, 1, "The wall ran out. No winner.");
-        scr_text(s, 19, 1, "START: next hand");
-        scr_text(s, 20, 1, "B: main menu");
+        scr_text(s, 0, 1, "WALL GAME");
+        scr_text(s, 1, 1, "The wall ran out. No winner.");
+        BUTTONS(BUTTON_ROW0, {KEY_START, "START: next hand"}, {KEY_B, "B: main menu"});
     }
-    scr_text(s, 22, 1, "Wall %2d  Discards %3d", g->wall_count - g->wall_pos, g->discard_count);
+}
+
+/* Pass and play: the rack stays hidden until the next person has the DS. */
+static void draw_handoff(const GameState *g) {
+    TextScreen *s = &bottomWant;
+    int me = viewer(g);
+    scr_clear(s);
+    scr_center(s, 2, "PASS THE DS TO");
+    gfx_icon(GFX_BOTTOM, 15, 5, g->player_icon[me]);
+    scr_center(s, 9, "PLAYER %d - %s", g->player_number[me], seat_names[me]);
+    scr_center(s, 10, "%s", tileart_icon_name[g->player_icon[me] % TILEART_ICON_COUNT]);
+    scr_center(s, 13, "Everyone else: no peeking!");
+    BUTTONS(BUTTON_ROW0 + 2, {KEY_A, "A: I'm ready"});
 }
 
 /* ----------------------------------------------------- bottom: hand check */
@@ -334,9 +481,9 @@ static void draw_rack(const GameState *g) {
 static void draw_analysis(const GameState *g) {
     TextScreen *s = &bottomWant;
     CardMatchResult matches[8];
-    int n = player_card_matches(g, matches), i, exposed = 0;
+    int n = player_card_matches(g, matches), i, exposed = 0, me = viewer(g);
 
-    for (i = 0; i < g->exposure_count[1] && i < MAX_EXPOSURES; ++i) exposed += g->exposures[1][i].count;
+    for (i = 0; i < g->exposure_count[me] && i < MAX_EXPOSURES; ++i) exposed += g->exposures[me][i].count;
     scr_clear(s);
     scr_text(s, 0, 1, "HAND CHECK");
     scr_rule(s, 1, '-');
@@ -351,58 +498,79 @@ static void draw_analysis(const GameState *g) {
             scr_text(s, 6 + i * 2, 26, "%c%d", matches[i].concealed ? 'C' : 'X', matches[i].points);
         }
     }
-    scr_rule(s, 18, '-');
     if (n > 0 && g->phase == PHASE_PLAYER_DISCARD && g->self_draw_win_ready)
-        scr_text(s, 19, 1, "A: declare MAH JONGG!");
-    scr_text(s, 20, 1, "B: back    X: card list");
+        BUTTONS(BUTTON_ROW0, {KEY_A, "A: declare MAH JONGG!"});
+    BUTTONS(BUTTON_ROW0 + 2, {KEY_B, "B: back"}, {KEY_X, "X: card list"});
 }
 
 /* ------------------------------------------------------- top: the card */
 
-/* The 2026 card on the top screen, so your rack stays visible below. Each hand
+/* The 2026 card on the top screen, so your rack stays visible below. Each line
    is printed like the real card: characters on a cream strip in up to three
    colours (same colour = same suit; the theme's Bam, Crak and Dot colours),
-   with its rule ("Any 2 suits ...") underneath. */
+   with its rule ("Any 2 suits ...") underneath. Rows printed with "-or-" are
+   two lines, 5a and 5b. The selected line's rule scrolls if it is long. */
 static void draw_card(const GameState *g) {
     TextScreen *s = &topWant;
-    const CardCatalogEntry *sel = card_catalog_get(g->typed_card_index), *e;
-    int start, i;
+    const CardLine *sel = card_line_get(g->typed_card_index), *e;
+    const CardCatalogEntry *row = sel ? card_catalog_get(sel->row) : 0;
+    static int last_index = -1;
+    static unsigned since;
+    int start, i, me = viewer(g);
 
+    if (g->typed_card_index != last_index) { last_index = g->typed_card_index; since = frame_counter; }
     scr_clear(s);
     scr_text(s, 0, 1, "THE 2026 CARD");
-    scr_text(s, 0, 25, "%2d/55", g->typed_card_index + 1);
+    if (sel) scr_text(s, 0, 23, "%4s/55", sel->label);
+    if (!sel || !row) return;
 
-    if (g->typed_card_detail && sel) {
-        scr_fit(s, 2, 1, 30, sel->category);
-        gfx_card_strip(1, 4, 30, sel->notation, sel->notation_colors, 1);
-        if (sel->alternative) {
-            scr_text(s, 6, 1, "or");
-            if (!sel->alternative_colors ||
-                !gfx_card_strip(4, 6, 27, sel->alternative, sel->alternative_colors, 0))
-                scr_wrap(s, 7, 1, 30, 2, sel->alternative);
+    if (g->typed_card_detail) {
+        const CardLine *prev = card_line_get(g->typed_card_index - 1), *next = card_line_get(g->typed_card_index + 1);
+        const CardLine *other = (prev && prev->row == sel->row) ? prev : (next && next->row == sel->row) ? next : 0;
+        scr_fit(s, 2, 1, 30, row->category);
+        gfx_card_strip(1, 4, 30, sel->notation, sel->colors, 1);
+        if (other) {
+            scr_text(s, 6, 1, "or %s:", other->label);
+            gfx_card_strip(8, 6, 24, other->notation, other->colors, 0);
         }
-        scr_text(s, 10, 1, "Value %d  %s", sel->points, sel->concealed ? "CONCEALED (C)" : "EXPOSED (X)");
-        scr_wrap(s, 12, 1, 30, 4, sel->printed_rule);
+        scr_text(s, 8, 1, "Value %d  %s", row->points, row->concealed ? "CONCEALED (C)" : "EXPOSED (X)");
+        scr_wrap(s, 10, 1, 30, 3, sel->rule);
+        if (strcmp(sel->rule, row->printed_rule) != 0) {
+            scr_text(s, 13, 1, "Card says:");
+            scr_wrap(s, 14, 1, 30, 2, row->printed_rule);
+        }
         scr_wrap(s, 17, 1, 30, 2, "Jokers only in groups of 3 or more, never singles or pairs.");
         scr_text(s, 20, 1, "Same colour = same suit.");
         scr_text(s, 21, 1, "Dragons: colour of their suit.");
         return;
     }
 
-    if (sel) scr_fit(s, 1, 1, 30, sel->category);
+    scr_fit(s, 1, 1, 22, row->category);
+    scr_text(s, 1, 23, "stars %d/3", game_star_count(g, me));
     start = (g->typed_card_index / CARD_PAGE_SIZE) * CARD_PAGE_SIZE;
     for (i = 0; i < CARD_PAGE_SIZE; ++i) {
-        int index = start + i, row = CARD_LIST_ROW0 + i * 2;
-        e = card_catalog_get(index);
+        int index = start + i, r = CARD_LIST_ROW0 + i * 2, selected = index == g->typed_card_index;
+        const CardCatalogEntry *info;
+        e = card_line_get(index);
         if (!e) break;
-        scr_text(s, row, 0, "%c%2d", index == g->typed_card_index ? '>' : ' ', index + 1);
-        if (!gfx_card_strip(3, row, 24, e->notation, e->notation_colors, index == g->typed_card_index))
-            scr_fit(s, row, 4, 23, e->notation);
-        scr_text(s, row, 28, "%c%d", e->concealed ? 'C' : 'X', e->points);
-        scr_fit(s, row + 1, 4, 27, e->printed_rule);
+        info = card_catalog_get(e->row);
+        scr_text(s, r, 0, "%c%s", selected ? '>' : ' ', e->label);
+        if (!gfx_card_strip(4, r, 23, e->notation, e->colors, selected))
+            scr_fit(s, r, 5, 21, e->notation);
+        if (info) scr_text(s, r, 28, "%c%d", info->concealed ? 'C' : 'X', info->points);
+        if (game_is_starred(g, me, index)) gfx_misc(27, r, TILEART_MISC_STAR);
+        if (selected) marquee(s, r + 1, 4, 27, e->rule, since);
+        else cropped(s, r + 1, 4, 27, e->rule);
     }
-    if (sel) scr_wrap(s, 21, 1, 30, 2, sel->printed_rule);
+    {
+        const CardLine *prev = card_line_get(g->typed_card_index - 1), *next = card_line_get(g->typed_card_index + 1);
+        if ((prev && prev->row == sel->row) || (next && next->row == sel->row))
+            scr_text(s, 21, 1, "Line %d: two versions, a and b", sel->row + 1);
+    }
 }
+
+/* Read-only access to the drawn text, for the PC test harness. */
+const TextScreen *render_debug_screen(int bottom) { return bottom ? &bottomWant : &topWant; }
 
 /* ------------------------------------------------------- title and menu */
 
@@ -419,7 +587,7 @@ static void draw_title_top(const TitleMenu *m) {
     for (i = 0; i < n; ++i)
         gfx_small_tile((32 - (n * 3 - 1)) / 2 + i * 3, 10, row_faces[i], GFX_PAL_NORMAL);
     scr_center(s, 14, "Plays the 2026 card");
-    scr_center(s, 15, "You vs. 3 computer players");
+    scr_center(s, 15, "1 player, or 2-4 pass and play");
     if ((m->frame / 30) % 2 == 0) scr_center(s, 18, "PRESS START");
     scr_center(s, 21, "Theme: %s", gfx_theme_name(gfx_theme()));
 }
@@ -434,14 +602,13 @@ static void draw_title_menu(const TitleMenu *m) {
     int i;
     scr_clear(s);
     scr_center(s, 0, "MAIN MENU");
-    scr_rule(s, 1, '-');
     scr_text(s, TITLE_ROW_START, 2, "%c START GAME", m->item == TITLE_ITEM_START ? '>' : ' ');
     scr_text(s, TITLE_ROW_THEME, 2, "%c THEME", m->item == TITLE_ITEM_THEME ? '>' : ' ');
     if (m->theme_choice == TITLE_SHUFFLE) scr_center(s, TITLE_ROW_THEME + 1, "< Shuffle: new each hand >");
     else scr_center(s, TITLE_ROW_THEME + 1, "< %s >", gfx_theme_name(m->theme_choice));
     scr_text(s, TITLE_ROW_BLIND, 2, "%c Blind pass: %s", m->item == TITLE_ITEM_BLIND ? '>' : ' ',
              m->blind_pass ? "ON" : "OFF");
-    scr_text(s, TITLE_ROW_BLIND + 1, 4, "%s", m->blind_pass ? "Asks on 1st LEFT, 2nd RIGHT"
+    scr_text(s, TITLE_ROW_BLIND + 1, 4, "%s", m->blind_pass ? "Solo: 1st LEFT, 2nd RIGHT"
                                                              : "No blind-pass question");
     for (i = 0; i < 6; ++i) gfx_big_tile(4 + i * 4, TITLE_PREVIEW_ROW, faces[i], pals[i]);
     gfx_ledge(TITLE_PREVIEW_ROW + 6, 3, 28, 9);
@@ -449,34 +616,94 @@ static void draw_title_menu(const TitleMenu *m) {
     scr_text(s, 22, 1, "A or START: play  Touch: tap");
 }
 
-void render_title(const TitleMenu *m) {
-    gfx_begin();
-    gfx_scene_view(GFX_SCENE_PLAIN);
-    draw_title_top(m);
-    draw_title_menu(m);
-    gfx_end();
-    scr_present(&topWant, &topShown, emit_to_console, &topConsole);
-    scr_present(&bottomWant, &bottomShown, emit_to_console, &bottomConsole);
+/* Setup, top screen: who sits where. */
+static void draw_setup_top(const TitleMenu *m) {
+    TextScreen *s = &topWant;
+    int p;
+    scr_clear(s);
+    scr_center(s, 0, "PLAYERS");
+    for (p = 0; p < 4; ++p) {
+        int seat = TITLE_PLAYER_SEAT(p), row = 2 + p * 5;
+        scr_text(s, row + 1, 4, "%s", seat_names[seat]);
+        if (p < m->players && (m->screen != TITLE_SCREEN_ICONS || p < m->picking ||
+                               (p == m->picking))) {
+            int icon = p < m->picking || m->screen != TITLE_SCREEN_ICONS ? m->icons[p] : m->icon_cursor;
+            gfx_icon(GFX_TOP, 1, row, icon);
+            scr_text(s, row + 1, 11, "Player %d", p + 1);
+            scr_text(s, row + 2, 11, "%s%s", tileart_icon_name[icon % TILEART_ICON_COUNT],
+                     p == m->picking && m->screen == TITLE_SCREEN_ICONS ? "?" : "");
+        } else if (p < m->players) {
+            scr_text(s, row + 1, 11, "Player %d", p + 1);
+        } else {
+            scr_text(s, row + 1, 11, "Computer");
+            scr_text(s, row + 2, 11, "(random icon)");
+        }
+    }
+    scr_center(s, 22, "Play moves S - W - N - E");
 }
 
-/* Read-only access to the drawn text, for the PC test harness. */
-const TextScreen *render_debug_screen(int bottom) { return bottom ? &bottomWant : &topWant; }
+static void draw_players_menu(const TitleMenu *m) {
+    TextScreen *s = &bottomWant;
+    static const char *const option[4] = {"1 PLAYER  (vs 3 computers)", "2 PLAYERS (+2 computers)",
+                                          "3 PLAYERS (+1 computer)", "4 PLAYERS (pass and play)"};
+    int i;
+    scr_clear(s);
+    scr_center(s, 0, "HOW MANY PLAYERS?");
+    for (i = 0; i < 4; ++i)
+        scr_text(s, TITLE_PLAYERS_ROW0 + i * 3, 1, "%c %s", m->players == i + 1 ? '>' : ' ', option[i]);
+    scr_wrap(s, 15, 1, 30, 2, "Pass the DS on when it asks. Computers fill empty seats.");
+    BUTTONS(BUTTON_ROW0 + 2, {KEY_A, "A: choose"}, {KEY_B, "B: back"});
+}
+
+static void draw_icon_picker(const TitleMenu *m) {
+    TextScreen *s = &bottomWant;
+    int i, arrow[2] = {-1, -1};
+    scr_clear(s);
+    if (m->players > 1) scr_text(s, 0, 1, "PLAYER %d: PICK YOUR ICON", m->picking + 1);
+    else scr_text(s, 0, 1, "PICK YOUR PLAYER ICON");
+    scr_text(s, 1, 1, "%s", tileart_icon_name[m->icon_cursor % TILEART_ICON_COUNT]);
+    for (i = 0; i < TILEART_ICON_COUNT; ++i) {
+        int row = i < 7 ? TITLE_ICON_ROW0 : TITLE_ICON_ROW1, col = TITLE_ICON_COL(i);
+        int taken = title_icon_taken(m, i, m->picking);
+        if (taken) scr_text(s, row + 1, col, "P%d", taken);
+        else gfx_icon(GFX_BOTTOM, col, row, i);
+        if (i == m->icon_cursor) arrow[i < 7 ? 0 : 1] = col;
+    }
+    gfx_ledge(TITLE_ICON_ROW0 + 3, 1, 30, arrow[0]);
+    gfx_ledge(TITLE_ICON_ROW1 + 3, 1, 30, arrow[1]);
+    BUTTONS(BUTTON_ROW0, {KEY_LEFT, "LEFT"}, {KEY_RIGHT, "RIGHT"}, {KEY_UP, "UP"}, {KEY_DOWN, "DOWN"});
+    BUTTONS(BUTTON_ROW0 + 2, {KEY_A, "A: choose"}, {KEY_B, "B: back"});
+}
+
+void render_title(const TitleMenu *m) {
+    begin_frame();
+    /* Deluxe theme: the full scene behind the logo, dimmed behind setup text. */
+    gfx_scene_view(m->screen == TITLE_SCREEN_MENU ? GFX_SCENE_PLAIN : GFX_SCENE_DIM);
+    if (m->screen == TITLE_SCREEN_MENU) {
+        draw_title_top(m);
+        draw_title_menu(m);
+    } else {
+        draw_setup_top(m);
+        if (m->screen == TITLE_SCREEN_PLAYERS) draw_players_menu(m);
+        else draw_icon_picker(m);
+    }
+    end_frame();
+}
 
 /* ------------------------------------------------------------------ frame */
 
 void render_game(const GameState *game) {
-    gfx_begin();
-    if (game->view_mode == VIEW_TYPED_CARD) {
+    begin_frame();
+    if (game->view_mode == VIEW_TYPED_CARD && !game->handoff) {
         gfx_scene_view(GFX_SCENE_DIM);   /* deluxe theme: calm the scene behind the card */
         draw_card(game);
         draw_rack(game);
     } else {
         gfx_scene_view(GFX_SCENE_GAME);
         draw_table(game);
-        if (game->view_mode == VIEW_ANALYSIS) draw_analysis(game);
+        if (game->handoff) draw_handoff(game);
+        else if (game->view_mode == VIEW_ANALYSIS) draw_analysis(game);
         else draw_rack(game);
     }
-    gfx_end();
-    scr_present(&topWant, &topShown, emit_to_console, &topConsole);
-    scr_present(&bottomWant, &bottomShown, emit_to_console, &bottomConsole);
+    end_frame();
 }

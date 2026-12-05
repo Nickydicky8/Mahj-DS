@@ -4,6 +4,7 @@
 #include <nds.h>
 
 #define TILEART_FACE_COUNT     38
+#define TILEART_THEME_COUNT    11
 #define TILEART_SMALL_CELLS_PER_FACE 6    /* 16 x 24 px = 2 x 3 cells */
 #define TILEART_BIG_CELLS_PER_FACE  24    /* 32 x 48 px = 4 x 6 cells */
 #define TILEART_SMALL_UI_BASE  229
@@ -12,22 +13,36 @@
 /* Card list: cell = CARD_BASE + ink * TILEART_CARD_CHAR_COUNT + index of the
    character in TILEART_CARD_CHARS; then a blank strip cell and two end caps. */
 #define TILEART_SMALL_CARD_BASE 342
-#define TILEART_CARD_CHARS     "0123456789DEFNSW"
-#define TILEART_CARD_CHAR_COUNT 16
+#define TILEART_CARD_CHARS     "0123456789DEFNSWXCab"
+#define TILEART_CARD_CHAR_COUNT 20
 #define TILEART_CARD_INK_COUNT 4
-#define TILEART_CARD_BLANK     (TILEART_SMALL_CARD_BASE + 64)
+#define TILEART_CARD_BLANK     (TILEART_SMALL_CARD_BASE + 80)
 #define TILEART_CARD_CAP_L     (TILEART_CARD_BLANK + 1)
 #define TILEART_CARD_CAP_R     (TILEART_CARD_BLANK + 2)
-/* Opponent portraits (deluxe theme): 2 x 3 cells each, palette bank 6. */
-#define TILEART_SMALL_PORTRAIT_BASE 409
-#define TILEART_PORTRAIT_NORTH 0
-#define TILEART_PORTRAIT_WEST  1
-#define TILEART_PORTRAIT_EAST  2
-#define TILEART_PORTRAIT_BANK  6
+/* Small 8x8 icons (top screen, tile palette bank 1). */
+#define TILEART_SMALL_MISC_BASE 425
+#define TILEART_MISC_STAR   (TILEART_SMALL_MISC_BASE + 0)
+#define TILEART_MISC_TURN   (TILEART_SMALL_MISC_BASE + 1)
+#define TILEART_MISC_TILES  (TILEART_SMALL_MISC_BASE + 2)
+
+/* Player icons: 14 of them, 2 x 3 cells each at 16 x 24 px, on both screens.
+   Each cell's palette bank is in tileart_icon_cell_bank (0, 6 or 15). */
+#define TILEART_ICON_COUNT      14
+#define TILEART_ICON_PEOPLE     7
+#define TILEART_SMALL_ICON_BASE 428
+#define TILEART_BIG_ICON_BASE   916
+extern const u8 tileart_icon_cell_bank[TILEART_ICON_COUNT * 6];
+extern const u16 tileart_icon_palette[3][14];   /* banks 0, 6, 15 */
+extern const char *const tileart_icon_name[TILEART_ICON_COUNT];
+/* Touch-button sprites: 3 pieces of 8 x 16 (2 cells each), and per theme the
+   sprite colours 1-4 for a normal [0..3] and a pressed [4..7] button. */
+#define TILEART_BUTTON_CELLS 6
+extern const u32 tileart_button[TILEART_BUTTON_CELLS * 8];
+extern const u16 tileart_theme_button[TILEART_THEME_COUNT][8];
 #define TILEART_LOGO_W_CELLS   22
 #define TILEART_LOGO_H_CELLS   5
-#define TILEART_SMALL_CELLS    427
-#define TILEART_BIG_CELLS      916
+#define TILEART_SMALL_CELLS    512
+#define TILEART_BIG_CELLS      1000
 #define TILEART_UI_LEDGE           0
 #define TILEART_UI_ARROW_L         1
 #define TILEART_UI_ARROW_R         2
@@ -45,7 +60,6 @@
 
 #define TILEART_BANK_FIRST 1
 #define TILEART_BANK_COUNT 5
-#define TILEART_THEME_COUNT 11
 
 /* Back layer (BG2) cells, one set per screen: 0 transparent, 1 + TILEART_FELT_*
    the felt patterns, then the deluxe theme's painted scene. */
@@ -58,12 +72,12 @@
 #define TILEART_FELT_WAVES     6
 #define TILEART_FELT_SCANLINE  7
 #define TILEART_FELT_PLAIN     8
-#define TILEART_BG_TOP_CELLS    409
-#define TILEART_BG_BOTTOM_CELLS 65
+#define TILEART_BG_TOP_CELLS    465
+#define TILEART_BG_BOTTOM_CELLS 76
 #define TILEART_SCENE_BANK_FIRST 7
 #define TILEART_SCENE_BANK_COUNT 8
-extern const u32 tileart_bg_top[3272];
-extern const u32 tileart_bg_bottom[520];
+extern const u32 tileart_bg_top[3720];
+extern const u32 tileart_bg_bottom[608];
 /* Scene tile maps (32 x 24 entries, palette bank in the top 4 bits): the top
    screen with text panels ("game") and without ("plain"), and the touch screen. */
 extern const u16 tileart_scene_top_game[32 * 24];
@@ -72,11 +86,10 @@ extern const u16 tileart_scene_bottom[32 * 24];
 /* Colours 1-14 of the scene banks 7-14, per screen. */
 extern const u16 tileart_scene_top_palette[TILEART_SCENE_BANK_COUNT * 14];
 extern const u16 tileart_scene_bottom_palette[TILEART_SCENE_BANK_COUNT * 14];
-extern const u16 tileart_portrait_palette[14];
 extern const u8  tileart_theme_scene[TILEART_THEME_COUNT];   /* 1 = painted scene */
 
-extern const u32 tileart_small[3416];
-extern const u32 tileart_big[7328];
+extern const u32 tileart_small[4096];
+extern const u32 tileart_big[8000];
 /* Per theme: colours 1-14 of banks 1-5, in order. */
 extern const u16 tileart_theme_palette[TILEART_THEME_COUNT][5 * 14];
 /* Per theme, [0] top screen, [1] bottom screen. */

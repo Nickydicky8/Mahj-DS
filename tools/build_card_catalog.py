@@ -98,8 +98,21 @@ def colour_string(option, notation):
 def is_notation(text):
     return bool(text) and set(text) <= NOTATION_CHARS
 
-rows = []
-for hand in DATA["hands"]:
+import re
+
+def option_rule(rule, option):
+    """The printed rule for one -or- line: 'Any 1 or 2 suits' becomes 'Any 1 suit'
+    or 'Any 2 suits' for that line; 'matching or opposite Dragon' likewise."""
+    n = len(option.get("suit_groups", []))
+    rule = re.sub(r"\b(\d) or (\d) suits\b", lambda m: f"{n} suit" + ("s" if n != 1 else ""), rule)
+    modes = {g["value"].get("mode") for g in option["groups"]
+             if g["kind"] == "dragon" and isinstance(g["value"], dict)}
+    if "matching or opposite" in rule and len(modes) == 1:
+        rule = rule.replace("matching or opposite", modes.pop())
+    return rule
+
+rows, lines = [], []
+for number, hand in enumerate(DATA["hands"], 1):
     alt = hand.get("alternatives", [])
     status = hand.get("transcription_status", "transcribed")
     semantics_verified = 1 if status in ("user_verified", "user_verified_semantics") else 0
@@ -116,15 +129,40 @@ for hand in DATA["hands"]:
             1 if hand["exposure"] == "concealed" else 0, semantics_verified
         )
     )
-source = '#include "card_catalog.h"\n#include <stddef.h>\n\n'
-source += "static const CardCatalogEntry g_card_entries[CARD_CATALOG_COUNT] = {\n"
-source += "\n".join(rows) + "\n};\n\n"
-source += '''const CardCatalogEntry *card_catalog_get(int index) {
+    # Lines as printed: a row with "-or-" is two lines, 5a and 5b.
+    printed = [(hand["notation"], colours, options[0])]
+    if alt and alt_colours:
+        printed.append((alt[0], alt_colours, options[1] if len(options) > 1 else options[0]))
+    for k, (notation, cols, opt) in enumerate(printed):
+        label = str(number) + ("ab"[k] if len(printed) > 1 else "")
+        rule = hand.get("printed_rule", "")
+        if len(printed) > 1:
+            rule = option_rule(rule, opt)
+        lines.append("    {%s, %d, %s, %s, %s}," % (cstr(label), number - 1, cstr(notation), cstr(cols), cstr(rule)))
+
+FUNCS = """const CardCatalogEntry *card_catalog_get(int index) {
     if (index < 0 || index >= CARD_CATALOG_COUNT) return 0;
     return &g_card_entries[index];
 }
 
 int card_catalog_count(void) { return CARD_CATALOG_COUNT; }
-'''
+
+const CardLine *card_line_get(int index) {
+    if (index < 0 || index >= CARD_LINE_COUNT) return 0;
+    return &g_card_lines[index];
+}
+
+int card_line_count(void) { return CARD_LINE_COUNT; }
+"""
+source = '#include "card_catalog.h"\n#include <stddef.h>\n\n'
+source += "static const CardCatalogEntry g_card_entries[CARD_CATALOG_COUNT] = {\n"
+source += "\n".join(rows) + "\n};\n\n"
+source += "/* The card as printed, one entry per line: rows joined by -or- are two\n   lines (5a, 5b), each with its own colours and suit count. */\n"
+source += "static const CardLine g_card_lines[CARD_LINE_COUNT] = {\n" + "\n".join(lines) + "\n};\n\n"
+source += FUNCS
 (ROOT / "source/card_catalog.c").write_text(source, encoding="utf-8")
-print(f"Generated {len(rows)} card catalog entries.")
+header = (ROOT / "source/card_catalog.h").read_text(encoding="utf-8")
+header = re.sub(r"#define CARD_LINE_COUNT \d+\n", "", header)
+header = header.replace("#define CARD_CATALOG_COUNT 55\n", f"#define CARD_CATALOG_COUNT 55\n#define CARD_LINE_COUNT {len(lines)}\n")
+(ROOT / "source/card_catalog.h").write_text(header, encoding="utf-8")
+print(f"Generated {len(rows)} card catalog entries and {len(lines)} printed lines.")

@@ -22,9 +22,9 @@ typedef struct {
 } Exposure;
 
 typedef struct {
-    Tile rack[RACK_SIZE];                 /* South / human rack */
+    Tile rack[RACK_SIZE];                 /* the tiles of seat `viewer` (the player holding the DS) */
     int rack_count, selected, swap_pending, first_swap, second_swap;
-    Tile opponents[PLAYER_COUNT][RACK_SIZE]; /* indexed by seat: E,S,W,N; South mirrors rack */
+    Tile opponents[PLAYER_COUNT][RACK_SIZE]; /* indexed by seat: E,S,W,N; the viewer's own slot is unused */
     int opponent_counts[PLAYER_COUNT];
     Tile wall[TILE_SET_SIZE];
     int wall_count, wall_pos;
@@ -67,7 +67,27 @@ typedef struct {
     u8 view_mode;
     u8 typed_card_index, typed_card_detail, return_view_mode;
     char status[64];
+    /* Players. human_mask has one bit per seat (E=1, S=2, W=4, N=8); 0 means
+       South only (single player). Pass and play: the viewer's tiles live in
+       rack[]; handing the DS to another player swaps their tiles in. */
+    u8 human_mask;
+    u8 viewer;
+    u8 handoff;              /* 1 = hide the rack until the next player is ready */
+    u8 pass_ready;           /* seats that have chosen their pass / voted */
+    u8 courtesy_want[PLAYER_COUNT], courtesy_final[PLAYER_COUNT];
+    u8 claim_owner, claim_stage, claim_k;   /* resumable discard-claim scan */
+    u8 claim_declined;                      /* people who let this discard go */
+    u8 player_icon[PLAYER_COUNT];           /* 0-13, tools/player_icons.py */
+    u8 player_number[PLAYER_COUNT];         /* 1-4 for people, 0 for the computer */
+    u8 starred[PLAYER_COUNT][3];            /* card line + 1 per star, per seat */
+    /* Stylus drag in the rack (display only): from = 0xFF when idle. */
+    u8 drag_from, drag_to;
+    short drag_x, drag_y;
 } GameState;
+
+#define GAME_IS_HUMAN(g, seat) (((g)->human_mask ? (g)->human_mask : 2u) & (1u << (seat)))
+/* The seat whose tiles are in rack[] (South until a game sets the players). */
+#define GAME_VIEWER(g) ((g)->human_mask ? (int)(g)->viewer : 1)
 
 void game_new_hand(GameState *game, u32 seed);
 void game_select_tile(GameState *game, int index);
@@ -108,4 +128,15 @@ void game_typed_card_move(GameState *game, int delta);
 void game_typed_card_toggle_detail(GameState *game);
 void game_close_overlay(GameState *game);
 void game_open_analysis(GameState *game);
+/* Pass and play */
+int game_human_count(const GameState *game);
+int game_viewer_is_human_turn(const GameState *game);
+void game_handoff_done(GameState *game);
+/* Move a rack tile (stylus drag); chosen tiles follow it. */
+void game_move_tile(GameState *game, int from, int to);
+/* Stars: up to 3 card lines per player. Returns 1 if starred, 0 if
+   unstarred, -1 if already 3 stars. */
+int game_toggle_star(GameState *game, int line);
+int game_star_count(const GameState *game, int seat);
+int game_is_starred(const GameState *game, int seat, int line);
 #endif

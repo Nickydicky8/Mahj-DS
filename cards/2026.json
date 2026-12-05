@@ -445,7 +445,7 @@
       "category": "2468",
       "notation": "222 444 6666 8888",
       "alternatives": [
-        "Two-suit alternative: 222 444 in one suit; 6666 8888 in a distinct suit"
+        "222 444 6666 8888"
       ],
       "value": 25,
       "exposure": "exposed",
@@ -2108,7 +2108,7 @@
       "category": "Consecutive Run",
       "notation": "FFF 11 22 333 DDDD",
       "alternatives": [
-        "FFF1122333DDDD"
+        "FFF 11 22 333 DDDD"
       ],
       "value": 25,
       "exposure": "exposed",

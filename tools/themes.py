@@ -79,7 +79,7 @@ _THEMES = [
       wood=((120,90,0),(230,180,0),(255,214,40),(255,240,140)), arrow=((255,255,255),(0,0,0)),
       text_top=(255,255,255), text_bottom=(255,255,255)),
  dict(key="sakura", name="Sakura Sunset", deluxe=True, scene="sakura",
-      blurb="Deluxe: a painted dusk scene with a cherry tree, pagoda and lake, opponents' portraits and gold-trimmed panels.",
+      blurb="Deluxe: a painted dusk scene with a cherry tree, pagoda and lake, with gold-trimmed panels.",
       tile=dict(OUT=(30,20,40), FACE=(252,246,238), SHADE=(222,206,206), SIDE=(204,170,196), BACK=(66,104,200), BACKDK=(38,62,146),
                 BLUE=(44,86,196), RED=(204,40,64), GREEN=(30,140,84), GREENDK=(18,92,54), NAVY=(40,26,64), PINK=(236,110,164), GOLD=(232,180,70), SKY=(140,176,240)),
       cursor=((255,232,140),(236,198,90),(214,166,74)), lit=((214,226,255),(170,190,240),(140,158,214)),

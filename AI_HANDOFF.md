@@ -1,4 +1,4 @@
-# AI handoff — Mahj DS (v26)
+# AI handoff — Mahj DS (v27)
 
 Read this first when continuing the project in a new session. Verify claims
 against the actual files; this note can lag the code.
@@ -17,7 +17,7 @@ against the actual files; this note can lag the code.
 - Repository: https://github.com/Nickydicky8/Mahj-DS (public; the user chose
   this and is fine with it). Do not add card scans or images back in.
 
-## 2. Status at v26
+## 2. Status at v27
 - Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
   optional second Charleston Left/Across/Right, blind passes on first Left and
   last Right only when `blind_pass_enabled` (menu option, default OFF - the
@@ -31,6 +31,22 @@ against the actual files; this note can lag the code.
   opens on a title screen / main menu (title.c, render_title): START GAME,
   THEME (11 themes or Shuffle = new theme each hand), Blind pass ON/OFF.
   B after a hand returns to the menu. Settings are not saved yet.
+- Players (v27): GameState.human_mask (bit per seat; 0 = South only) and
+  viewer (GAME_VIEWER(g); seat whose tiles are in rack[]). switch_viewer()
+  swaps rack[] with opponents[seat] and sets handoff=1 in pass and play
+  (render hides the rack until A). Per-person Charleston choices are stashed
+  in pass_buffer with pass_ready bits; courtesy_want/final per seat; claims
+  scan via scan_claims() (claim_owner/stage/k, claim_declined) so a person
+  letting a tile go resumes the scan. queue_from()/continue_after_claims()
+  drive turns: computers play ai_turns_remaining seats, then the next person
+  draws. Player 1 = South, then West, North, East (TITLE_PLAYER_SEAT).
+  player_icon/player_number per seat; AI icons random per match (main.c).
+- Card lines (v27): card_line_get() = 72 printed lines (rows with -or- are
+  a/b); typed_card_index indexes lines. Stars: starred[seat][3] (line+1).
+- Touch: render.c builds touch buttons each frame (BUTTONS macro, sprites via
+  gfx_button) and input/title hit-test the previous frame's buttons with
+  render_button_at(). Drag: input.c tracks the stylus; GameState drag_* is
+  display state; game_move_tile() remaps chosen indices.
 - Card view (X): drawn on the TOP screen (render.c draw_card) so the rack
   stays visible on the touch screen. Hands are coloured strips
   (gfx_card_strip, glyph cells in the small set) using per-character colour
@@ -40,7 +56,7 @@ against the actual files; this note can lag the code.
   each hand - keep it.
 - Deluxe theme Sakura Sunset (last in THEMES, `scene="sakura"`): BG2 has its
   own cells at tile base 4 (felt patterns + scene), scene palettes in banks
-  7-14 (packed by build_scene), portraits on BG1 in bank 6. The top scene has
+  7-14 (packed by build_scene); player icons use banks 0, 6, 15. The top scene has
   a "game" variant with panels matching the text layout and a "plain" one
   (title; dimmed to 3/8 behind the card via gfx_scene_view). Changing the top
   text layout means moving the panels in `tools/scene_sakura.py` too.
@@ -149,8 +165,8 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
 ## 8. Plan
 1. **Pixel graphics:** v24 tiles, v25 title screen + 10 themes, v26 deluxe
    theme + colour card on top. Next: user
-   screenshots of v26 (deluxe theme, card on top); then touch buttons,
-   opponents' tile backs, saved settings, sound.
+   screenshots of v27 (pass and play, buttons, dragging, stars); then
+   scoring/payments, saved settings (theme, players, icons, stars), sound.
 2. **Full game loop:** scoring and payments (section 5), wall game, East
    rotation, running scores, end-of-hand summary and next-hand flow.
 3. **AI:** pick target hands by distance from the current tiles; use them for
