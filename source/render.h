@@ -3,12 +3,24 @@
 
 #include "game.h"
 
-/* Rack layout on the touch screen, in 8x8-pixel text cells. input.c maps
-   touches with the same numbers, so drawing and tapping always line up. */
-#define RACK_TEXT_ROW0 6     /* tiles 1-7  */
-#define RACK_TEXT_ROW1 9     /* tiles 8-14 */
-#define RACK_TEXT_COL0 2
-#define RACK_CELL_W    4     /* each tile is drawn as " 5B " */
+/* Layout, in 8 x 8-pixel cells (the text grid; 32 x 24 per screen).
+   input.c maps touches with the same numbers, so drawing and tapping line up.
+
+   Bottom (touch) screen: two rows of 7 big tiles (4 x 6 cells each) standing
+   on wooden ledges. */
+#define RACK_TILE_ROW0 4     /* tiles 1-7:  cells rows 4-9,  ledge row 10 */
+#define RACK_TILE_ROW1 12    /* tiles 8-14: cells rows 12-17, ledge row 18 */
+#define RACK_TILE_COL0 2
+#define RACK_TILE_W    4
+#define RACK_TILE_H    6
+
+/* Top screen: a 3-row band per player (labels on the left, exposed tiles from
+   TOP_TILES_COL), and the discards in two rows of 14 small tiles. */
+#define TOP_SEAT_ROW0      1    /* North rows 1-3, West 4-6, East 7-9 */
+#define TOP_TILES_COL      8
+#define TOP_DISCARD_ROW    11   /* rows 11-16; header on row 10 */
+#define TOP_DISCARDS_SHOWN 28
+#define TOP_YOU_ROW        17   /* rows 17-19; rows 20-22 banner + message */
 
 /* Card list: hands shown per page. */
 #define CARD_PAGE_SIZE 12

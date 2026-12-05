@@ -1,5 +1,25 @@
 # Changelog
 
+## v24 — retro pixel-art tiles (2026-12-05)
+
+- All 38 tile faces drawn as 16 x 24 pixel art by `tools/build_tile_art.py`
+  (Dots, Bams with a 1 Bam bird, Craks with a red character mark, Winds,
+  Red/Green/White Dragons, Flower, Joker, tile back), with corner index numbers.
+  The script writes `source/tile_art.c/.h`; GitHub checks they are current.
+- New `source/gfx.c`: each screen now has three layers - text on top, a tile
+  layer, and a felt texture (green on top, blue on the touch screen). Tile maps
+  are built in RAM each frame and copied to video memory only when they change.
+- Touch screen: your rack as big 32 x 48 tiles in two rows of 7 on wooden
+  ledges. Chosen tiles lift up; the cursor tile turns yellow with an arrow on
+  the ledge. Taps map to the new tile positions.
+- Top screen: every player's exposed groups as small tiles (Jokers visible;
+  during a Joker swap the chosen group is highlighted), and the newest 28
+  discards with the latest one highlighted.
+- Card list and hand check stay text for now.
+- Tests: text may never cover a tile, and every tile-map entry must point at
+  real art in an art palette (checked every frame of the random game and on
+  every screen of the render test).
+
 ## v23 — readable screens and a working blind pass (2026-12-05)
 
 First real play test (melonDS, v22) found: half-drawn screens, only one rack

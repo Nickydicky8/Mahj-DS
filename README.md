@@ -4,7 +4,7 @@ American Mah Jongg for the Nintendo DS, playable on DS / DS Lite hardware and
 Android emulators such as DraStic. You play South against three computer
 opponents using the 2026 card. Written in C with BlocksDS (libnds).
 
-**Current version: v23** — playable text prototype (BlocksDS); DS-only and DSi ROMs.
+**Current version: v24** — retro pixel-art tiles (BlocksDS); DS-only and DSi ROMs.
 Final graphics will be retro pixel art.
 
 ## Status
@@ -39,13 +39,15 @@ Final graphics will be retro pixel art.
 
 - `source/` — game code. `game.c` rules and turn engine, `card_analyzer.c`
   hand matching, `render.c` / `input.c` DS screens and controls, `screen.c`
-  flicker-free text buffers.
+  flicker-free text buffers, `gfx.c` pixel-art tile layers, `tile_art.c`
+  generated tile graphics.
 - `cards/` — the 2026 card data. `build_2026_patterns.py` is the single
   source of hand definitions and generates `source/card_patterns.h`;
   `2026-pattern-audit.md` lists every row in plain language.
 - `tests/` — host tests (`run_host_tests.sh`) and memory-safety tests
   (`run_sanitizers.sh`). GitHub runs both before every ROM build.
-- `tools/` — generators for the card catalog and the audit document.
+- `tools/` — generators for the card catalog, the audit document and the
+  pixel-art tiles (`build_tile_art.py`; `--preview out.png` draws a sheet).
 - `.github/workflows/build-nds.yml` — the GitHub build (BlocksDS Docker image).
 - `docs/history/` — notes from versions 6–17.
 

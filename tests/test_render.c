@@ -8,9 +8,11 @@
 #include "screen.h"
 #include "card_catalog.h"
 
+void stub_check_layers(const char *what);
 static void draw(GameState *g, const char *what) {
     unsigned long before = scr_overflow_count;
     render_game(g);
+    stub_check_layers(what);
     if (scr_overflow_count != before) {
         const TextScreen *t = render_debug_screen(0), *b = render_debug_screen(1);
         int r;
@@ -73,6 +75,21 @@ int main(void) {
         g.typed_card_detail = 0; draw(&g, "card list");
         g.typed_card_detail = 1; draw(&g, "card detail");
     }
-    puts("PASS: every screen (all phases, seats, claims, Joker swap, wins, 55 card entries) fits 32 columns.");
+    /* Joker swap: every exposure/Joker position highlighted in turn. */
+    g.view_mode = VIEW_RACK; g.phase = PHASE_PLAYER_DISCARD; g.exchange_mode = 1;
+    for (seat = 0; seat < PLAYER_COUNT; ++seat)
+        for (i = 0; i < 4; ++i) {
+            g.exchange_seat = (u8)seat; g.exchange_exposure = (u8)i; g.exchange_joker_position = 0;
+            draw(&g, "joker swap highlight");
+        }
+    /* Racks of every size, with tiles chosen and the cursor everywhere. */
+    g.exchange_mode = 0; g.phase = PHASE_CHARLESTON_RIGHT;
+    for (i = 0; i <= RACK_SIZE; ++i) {
+        g.rack_count = (u8)i; g.selected = i ? i - 1 : 0;
+        g.pass_selected_count = i >= 2 ? 2 : 0; g.pass_selected[0] = 0; g.pass_selected[1] = 1;
+        draw(&g, "rack sizes");
+    }
+    puts("PASS: every screen (all phases, seats, claims, Joker swap, wins, 55 card entries) fits 32 columns;"
+         " text never covers a tile.");
     return 0;
 }

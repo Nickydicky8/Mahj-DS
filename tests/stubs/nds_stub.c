@@ -10,6 +10,7 @@
 #include <string.h>
 #include "screen.h"
 #include "render.h"
+#include "gfx.h"
 
 u16 BG_PALETTE[256];
 u16 BG_PALETTE_SUB[256];
@@ -53,6 +54,55 @@ void consolePrintString(const char *str) {
     }
 }
 
+/* ---- emulated background layers: 8 slots of tile data + map ---- */
+static u16 bg_gfx[8][16 * 1024];
+static u16 bg_map[8][32 * 32];
+static int bg_count = 0, bg_priority[8];
+static int new_bg(int layer, int mapBase, int tileBase, int sub) {
+    if (bg_count >= 8 || layer < 0 || layer > 3 || mapBase < 0 || mapBase > 31 || tileBase < 0 || tileBase > 15) {
+        fprintf(stderr, "FAIL: bad background setup (layer %d map %d tiles %d)\n", layer, mapBase, tileBase);
+        exit(1);
+    }
+    (void)sub;
+    return bg_count++;
+}
+int bgInit(int layer, int type, int size, int mapBase, int tileBase) {
+    (void)type; (void)size; return new_bg(layer, mapBase, tileBase, 0);
+}
+int bgInitSub(int layer, int type, int size, int mapBase, int tileBase) {
+    (void)type; (void)size; return new_bg(layer, mapBase, tileBase, 1);
+}
+void bgSetPriority(int id, unsigned int priority) { bg_priority[id & 7] = (int)priority; }
+u16 *bgGetGfxPtr(int id) { return bg_gfx[id & 7]; }
+u16 *bgGetMapPtr(int id) { return bg_map[id & 7]; }
+
+/* Tiles and text must never overlap, and every tile-map entry must name a
+   real art cell in an art palette bank. */
+void stub_check_layers(const char *what) {
+    int screen, row, col;
+    for (screen = 0; screen < 2; ++screen) {
+        const TextScreen *text = render_debug_screen(screen);
+        const u16 *map = gfx_debug_map((GfxScreen)screen);
+        for (row = 0; row < 24; ++row)
+            for (col = 0; col < 32; ++col) {
+                u16 e = map[row * 32 + col];
+                int cell = e & 0x3FF, pal = e >> 12;
+                if (e == 0) continue;
+                if (cell >= gfx_debug_cell_count((GfxScreen)screen) || pal < 1 || pal > 5) {
+                    fprintf(stderr, "FAIL (%s): %s screen cell (%d,%d) has bad tile entry 0x%04X\n",
+                            what, screen ? "bottom" : "top", col, row, e);
+                    exit(1);
+                }
+                if (row < SCR_ROWS && text->cell[row][col] != ' ') {
+                    fprintf(stderr, "FAIL (%s): %s screen text '%c' covers a tile at column %d row %d\n"
+                            "  text row: '%.32s'\n", what, screen ? "bottom" : "top",
+                            text->cell[row][col], col, row, text->cell[row]);
+                    exit(1);
+                }
+            }
+    }
+}
+
 /* ---- screens reached, for the summary ---- */
 static const char *const markers[] = {"1ST CHARLESTON", "BLIND PASS", "2ND CHARLESTON?",
     "COURTESY PASS", "YOUR TURN: DRAW", "YOUR TURN: DISCARD", "IS PLAYING",
@@ -88,6 +138,7 @@ void swiWaitForVBlank(void) {
         }
     } else {
         check_frame();
+        stub_check_layers("random play");
     }
     if (frames_left == 0) {
         int i;
@@ -97,7 +148,7 @@ void swiWaitForVBlank(void) {
             exit(1);
         }
         printf("PASS: full DS main loop ran %lu frames of random input; screens always matched, "
-               "no text overflow, no scrolling.\n", frames_run);
+               "no text overflow, no scrolling, text never covered a tile.\n", frames_run);
         printf("      frames per screen:");
         for (i = 0; i < MARKER_COUNT; ++i) printf(" %s=%lu", markers[i], marker_frames[i]);
         printf("\n");

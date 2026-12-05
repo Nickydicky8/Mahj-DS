@@ -1,4 +1,4 @@
-# AI handoff — Mahj DS (v23)
+# AI handoff — Mahj DS (v24)
 
 Read this first when continuing the project in a new session. Verify claims
 against the actual files; this note can lag the code.
@@ -17,7 +17,7 @@ against the actual files; this note can lag the code.
 - Repository: https://github.com/Nickydicky8/Mahj-DS (public; the user chose
   this and is fine with it). Do not add card scans or images back in.
 
-## 2. Status at v23
+## 2. Status at v24
 - Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
   optional second Charleston Left/Across/Right, blind passes on first Left and
   last Right, then optional courtesy pass; Jokers never passable; Flowers are
@@ -72,13 +72,26 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
   showed white screens in melonDS.
 - `main.c` colours both screens' backdrop first (boot signal), then a plain
   `for (;;)` loop with `swiWaitForVBlank()`.
-- Display (v23): render.c draws both screens into `TextScreen` RAM buffers
+- Display (v24): render.c draws both screens into `TextScreen` RAM buffers
   (`screen.c`); `scr_present` sends only changed runs via `consoleSelect` +
   `consoleSetCursor(con, x, y)` + `consolePrintString`. Never use printf for
   screen text (BlocksDS stdout is buffered: text arrived late and flashed) and
   never `consoleClear` per frame (flicker/tearing). Rows 0-22 only (row 23 could
   scroll). Rack layout constants live in render.h and drive input.c's touch map.
-- libnds calls in use: videoSetMode(Sub), vramSetBankA/C, consoleInit (7th arg
+- Graphics (v24): per screen BG0 = console (map 31, font tile base 0),
+  BG1 = tiles (map 30, tile base 1 = 16 KB), BG2 = felt (map 29, same tile
+  base). Priorities 0/1/2. Art palette banks 1-5, colours 1-14 only (colour
+  15 of every bank and banks 0/15 are left to the console). VRAM is written
+  with 16-bit volatile loops only (no byte writes, no DMA cache issues).
+  Top uses the small set (16x24, 233 cells); bottom uses the big set (32x48
+  pixel-doubled, 917 cells; limit 1024). Faces are numbered in
+  tools/build_tile_art.py and gfx_face_of(); keep them in step.
+  Layout constants (rack rows/cols, top bands) are in render.h.
+- Untested on hardware so far: BG layer setup and palette sharing with the
+  console. If text vanishes or changes colour, suspect palette banks; if tiles
+  are garbage, suspect tile/map bases.
+- libnds calls in use: bgInit/bgInitSub, bgSetPriority, bgGetGfxPtr,
+  bgGetMapPtr, videoSetMode(Sub), vramSetBankA/C, consoleInit (7th arg
   is mainDisplay), consoleSelect, consoleClear (start-up only), consoleSetCursor,
   consolePrintString, scanKeys, keysDown, keysHeld, touchRead,
   swiWaitForVBlank, BG_PALETTE / BG_PALETTE_SUB, RGB15, time().
@@ -94,7 +107,7 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
 - Not yet verified by the user: whether the BlocksDS ROM boots in DraStic/melonDS.
 
 ## 7. Known simplifications and risks
-- Blind pass (v23): South picks N (0-3); N of the tiles arriving from the
+- Blind pass (v24): South picks N (0-3); N of the tiles arriving from the
   passing neighbour go straight on unseen (do_pass), South chooses 3-N.
   AI players never blind-pass.
 - Opponent turns are paced in main.c (AI_TURN_FRAMES = 40); game logic itself
@@ -109,18 +122,17 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
   should cache per-turn results on the 67 MHz ARM9.
 
 ## 8. Plan
-1. **Playable text prototype (now):** v22 booted in melonDS (RetroArch); its
-   first play test found display tearing/flashing, a hidden second rack row and
-   a blind-pass freeze, all fixed in v23. Next: user re-tests v23, incl. claims.
+1. **Pixel graphics, step 1 (now):** v24 draws tiles (rack, exposures,
+   discards) with generated pixel art. Next: user screenshots; then tile
+   backs for opponents, a graphical card browser, title screen, sound.
 2. **Full game loop:** scoring and payments (section 5), wall game, East
    rotation, running scores, end-of-hand summary and next-hand flow.
 3. **AI:** pick target hands by distance from the current tiles; use them for
    Charleston passes, discards, calls and Joker exchanges; easy/normal levels;
    spread work across frames.
-4. **Retro pixel graphics:** tiled backgrounds + sprites via grit; 16x24 rack
-   tiles (14 fit in 224 of 256 px), smaller discard tiles; table on top, rack
-   and buttons on the touch screen; pixel-font card browser; hint mode;
-   custom 32x32 menu icon (`ICON` in the Makefile).
+4. **Retro pixel graphics:** step 1 done in v24 (tile art, rack, exposures,
+   discards, felt). Still to do: pixel font, card browser with coloured
+   suit groups, opponents' tile backs, touch buttons, hint mode, title screen.
 5. **Polish:** sound (maxmod), title screen, options, saved settings/stats,
    real-hardware testing (flashcart, TWiLight Menu++).
 

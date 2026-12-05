@@ -1,34 +1,29 @@
-# Mahj DS — ROM test checklist (v23)
+# Mahj DS — ROM test checklist (v24: pixel-art tiles)
 
 Use `MahjDS.nds` (DS-only) in DraStic, RetroArch and on a DS / DS Lite.
 `MahjDS-DSi.nds` is only for DSi / 3DS.
 
-Tiles show as short labels: `5B` = 5 Bam, `2C` = 2 Crak, `9D` = 9 Dot,
-`E S W N` = winds, `RD GD WD` = Red / Green / White Dragon, `FL` = Flower,
-`JK` = Joker. Retro pixel graphics come later.
+**Look**
+- [ ] Top screen: green felt. Bottom screen: blue felt with two wooden ledges.
+- [ ] Your rack shows as big pixel-art tiles, 7 per row, standing on the ledges.
+- [ ] Text (labels, prompts, buttons) is readable and never sits on a tile.
+- [ ] Tile faces are recognisable: Dots, Bams, Craks, Winds, Dragons,
+      Flowers, Jokers. Anything hard to tell apart?
 
-**Screens**
-- [ ] Green top screen and blue bottom screen; no flashing, no half-drawn text.
-- [ ] Bottom screen shows BOTH rows of your rack (7 + 6 tiles), sorted.
-- [ ] A `^^` marker sits under the tile the cursor is on.
-- [ ] No line of text wraps onto the next line or runs off the edge.
+**Rack**
+- [ ] The cursor tile is yellow with a small arrow on the ledge under it.
+- [ ] Tapping a tile (or D-pad + A) during the Charleston lifts it up.
+- [ ] Taps land on the tile you touched (try both rows and both ends).
 
-**Charleston**
-- [ ] Choosing 3 tiles (tap, or D-pad + A) passes them; chosen tiles show `*`.
-- [ ] Before the first Left: "BLIND PASS" prompt. Try 1 blind: you choose 2.
-- [ ] Next hand, try 3 blind: the pass happens as soon as you press A.
-- [ ] "SECOND CHARLESTON?" then the courtesy pass (0-3 tiles).
+**Table (top screen)**
+- [ ] Discards appear as small tiles; the newest one is pale blue.
+- [ ] When anyone calls a discard, their exposed group appears as tiles
+      next to their name (Jokers included).
+- [ ] Joker swap (SELECT on your discard turn, when a Joker is exposed): the
+      chosen group is highlighted on the top screen.
 
-**Playing**
-- [ ] Opponents' turns are visible one at a time ("WEST IS PLAYING" etc.).
-- [ ] The top screen shows recent discards and who threw the last one.
-- [ ] START sorts your rack; A draws; A discards the tile above the `^^`.
-- [ ] If an opponent discards a tile you can use, "CALL THE DISCARD?" appears.
-- [ ] X opens the card: Up/Down pick a hand, Left/Right (or L/R) change page,
-      A shows details, B goes back. Check the Winds-Dragons rows.
-- [ ] Y opens HAND CHECK; B goes back.
-- [ ] The hand ends with a win or a wall game; START deals a new hand.
+**Still text for now**
+- [ ] X (card list) and Y (hand check) work as before; B goes back.
 
 **Report back**
-- Anything that froze, looked wrong, or didn't respond?
-- Screenshots of anything odd help a lot.
+- Screenshots of both screens, and anything that looks wrong or misaligned.

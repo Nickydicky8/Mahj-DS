@@ -87,6 +87,8 @@ cc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-
   -o "$TMP/mahjds_host"
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
   "$TMP/mahjds_host"
+# Pixel-art tiles: the committed C data must match the generator.
+python3 "$ROOT/tools/build_tile_art.py" --check
 # Every screen, in every phase, must fit the 32 x 23 text area.
 cc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"$ROOT/tests/stubs" -I"$ROOT/source" "$ROOT/tests/test_render.c" \

@@ -5,16 +5,17 @@
 #include <time.h>
 
 static int rack_index_from_touch(int x, int y) {
-    /* Same grid as render.c: 7 tiles per row, each RACK_CELL_W text cells
-       (32 px) wide from text column RACK_TEXT_COL0. Each row's touch band is
-       32 px tall around its text row, split halfway between the two rows. */
+    /* Same grid as render.c: 7 tiles per row, RACK_TILE_W cells (32 px) wide
+       from cell column RACK_TILE_COL0. A row's touch band runs from one cell
+       above its tiles (chosen tiles are raised) down through its ledge. */
     int col, row;
-    int left = RACK_TEXT_COL0 * 8, cell = RACK_CELL_W * 8;
-    int y0 = RACK_TEXT_ROW0 * 8 + 4, y1 = RACK_TEXT_ROW1 * 8 + 4, mid = (y0 + y1) / 2;
+    int left = RACK_TILE_COL0 * 8, cell = RACK_TILE_W * 8;
+    int band0 = (RACK_TILE_ROW0 - 1) * 8, band1 = (RACK_TILE_ROW1 - 1) * 8;
+    int band_end = (RACK_TILE_ROW1 + RACK_TILE_H + 1) * 8;
     if (x < left || x >= left + 7 * cell) return -1;
     col = (x - left) / cell;
-    if (y >= y0 - 16 && y < mid) row = 0;
-    else if (y >= mid && y < y1 + 16) row = 1;
+    if (y >= band0 && y < band1) row = 0;
+    else if (y >= band1 && y < band_end) row = 1;
     else return -1;
     return row * 7 + col;
 }
