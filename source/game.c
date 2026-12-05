@@ -35,78 +35,58 @@ static int ai_tile_score(Tile *h, int n, int i) {
     if(h[i].suit==SUIT_WIND || h[i].suit==SUIT_DRAGON) return 18;
     return 30;
 }
-static void ai_choose_n(GameState *g, int seat, int count, int blind_required, Tile out[3]) {
+static void ai_choose_n(GameState *g, int seat, int count, Tile out[3]) {
     Tile *h=hand(g,seat); int *n=hand_count(g,seat); u8 ix[3]; int k,i,best,score;
-    int blind_picks=0;
-    if (blind_required) {
-        for (i=0;i<*n;i++) if (g->blind_eligible[seat][i]) { blind_picks=1; break; }
-    }
     for(k=0;k<count;k++) {
         best=-1; score=10000;
         for(i=0;i<*n;i++) {
             int used=0,j;
             for(j=0;j<k;j++) if(ix[j]==i) used=1;
             if (used || h[i].suit == SUIT_JOKER) continue;
-            if (k < blind_picks) {
-                if (!g->blind_eligible[seat][i]) continue;
-            } else if (blind_picks && g->blind_eligible[seat][i]) {
-                continue;
-            }
             if (ai_tile_score(h,*n,i)<score) { best=i; score=ai_tile_score(h,*n,i); }
-        }
-        /* Defensive fallback if an unusually small hand has too few non-blind tiles. */
-        if (best < 0) {
-            for(i=0;i<*n;i++) {
-                int used=0,j;
-                for(j=0;j<k;j++) if(ix[j]==i) used=1;
-                if(!used && h[i].suit != SUIT_JOKER && ai_tile_score(h,*n,i)<score) { best=i; score=ai_tile_score(h,*n,i); }
-            }
         }
         ix[k]=(u8)(best<0?0:best);
     }
     remove_tiles(h,n,ix,count,out);
 }
+/* Every seat passes `count` tiles to seat+offset at the same time.
+   Blind pass (first Left / last Right only): South passes `blind_count` of the
+   tiles arriving from the neighbour on the other side straight on, unseen, and
+   chooses only the rest from the rack. South keeps the arriving tiles that
+   were not passed on, so every rack still ends with the same number of tiles. */
 static void do_pass(GameState *g, int offset, int count) {
-    Tile outgoing[PLAYER_COUNT][3]; int seat,recipient;
+    Tile outgoing[PLAYER_COUNT][3]; int seat,recipient,k,j,tmp;
     int blind_phase = (g->phase == PHASE_CHARLESTON_LEFT || g->phase == PHASE_SECOND_RIGHT);
-    int across_phase = (g->phase == PHASE_CHARLESTON_ACROSS || g->phase == PHASE_SECOND_ACROSS);
+    int blind = (blind_phase && count == 3) ? (int)g->blind_count : 0;
+    int own = count - blind;                                  /* tiles South picks */
+    int sender = (1 + PLAYER_COUNT - offset) % PLAYER_COUNT;  /* seat passing to South */
+    if (blind < 0) blind = 0;
+    if (blind > count) { blind = count; own = 0; }
     for(seat=0;seat<PLAYER_COUNT;seat++) {
         if(seat==1) {
-            u8 ix[3], sorted[3]; int k,j,tmp;
-            for(k=0;k<count;k++) ix[k]=g->pass_selected[k], sorted[k]=ix[k];
-            for(k=0;k<count;k++) for(j=k+1;j<count;j++) if(sorted[j]<sorted[k]) {
+            u8 sorted[3];
+            for(k=0;k<own;k++) sorted[k]=g->pass_selected[k];
+            for(k=0;k<own;k++) for(j=k+1;j<own;j++) if(sorted[j]<sorted[k]) {
                 tmp=sorted[k]; sorted[k]=sorted[j]; sorted[j]=(u8)tmp;
             }
-            for(k=0;k<count;k++) outgoing[seat][k]=g->rack[ix[k]];
-            for(k=0;k<count;k++) {
+            for(k=0;k<own;k++) outgoing[seat][k]=g->rack[g->pass_selected[k]];
+            for(k=0;k<own;k++) {
                 int idx=(int)sorted[k]-k;
-                for(j=idx;j<g->rack_count-1;j++) {
-                    g->rack[j]=g->rack[j+1];
-                    g->blind_eligible[seat][j]=g->blind_eligible[seat][j+1];
-                }
+                for(j=idx;j<g->rack_count-1;j++) g->rack[j]=g->rack[j+1];
                 --g->rack_count;
             }
-            memset(&g->blind_eligible[seat][g->rack_count],0,
-                   (RACK_SIZE-g->rack_count)*sizeof(u8));
-        } else ai_choose_n(g,seat,count,blind_phase,outgoing[seat]);
-        memset(g->blind_eligible[seat],0,sizeof(g->blind_eligible[seat]));
+        } else ai_choose_n(g,seat,count,outgoing[seat]);
     }
+    /* Blind tiles: the first `blind` arriving tiles go straight on, unseen. */
+    for(k=0;k<blind;k++) outgoing[1][own+k]=outgoing[sender][k];
     for(seat=0;seat<PLAYER_COUNT;seat++) {
+        int first = (seat==sender) ? blind : 0;
         recipient=(seat+offset)%PLAYER_COUNT;
-        if(recipient==1) {
-            int start=g->rack_count;
-            insert_tiles(g->rack,&g->rack_count,outgoing[seat],count);
-            if(offset==2 && across_phase) {
-                int k; for(k=0;k<count;k++) g->blind_eligible[1][start+k]=1;
-            }
-        } else {
-            int start=*hand_count(g,recipient);
-            insert_tiles(hand(g,recipient),hand_count(g,recipient),outgoing[seat],count);
-            if(offset==2 && across_phase) {
-                int k; for(k=0;k<count;k++) g->blind_eligible[recipient][start+k]=1;
-            }
-        }
+        if (count-first <= 0) continue;
+        if(recipient==1) insert_tiles(g->rack,&g->rack_count,&outgoing[seat][first],count-first);
+        else insert_tiles(hand(g,recipient),hand_count(g,recipient),&outgoing[seat][first],count-first);
     }
+    g->blind_count=0;
     g->pass_selected_count=0; memset(g->pass_selected,0,sizeof(g->pass_selected));
 }
 static void begin_pass(GameState *g, int phase) {
@@ -140,6 +120,11 @@ static int ai_exchange_exposed_jokers(GameState *g, int seat) {
     return exchanged;
 }
 
+static void push_discard(GameState *g, Tile tile, int seat) {
+    if (g->discard_count >= TILE_SET_SIZE) return;
+    g->discard_owner[g->discard_count] = (u8)seat;
+    g->discards[g->discard_count++] = tile;
+}
 static void ai_discard(GameState *g, int seat) {
     Tile *h=hand(g,seat); int *n=hand_count(g,seat); int i,best=0,score=10000;
     for(i=0;i<*n;i++) {
@@ -147,7 +132,7 @@ static void ai_discard(GameState *g, int seat) {
         if(s<score) { score=s; best=i; }
     }
     if(*n>0) {
-        if(g->discard_count<TILE_SET_SIZE) g->discards[g->discard_count++]=h[best];
+        push_discard(g,h[best],seat);
         for(i=best;i<*n-1;i++) h[i]=h[i+1];
         --(*n);
     }
@@ -189,9 +174,9 @@ void game_new_hand(GameState *g, u32 seed) {
     memset(g->exposure_count,0,sizeof(g->exposure_count));
     memset(g->exposures,0,sizeof(g->exposures));
     g->blind_count=0; g->blind_config=0;
-    memset(g->blind_eligible,0,sizeof(g->blind_eligible));
     g->phase=PHASE_CHARLESTON_RIGHT; g->view_mode=VIEW_RACK;
-    set_status(g,"Charleston: select 3 tiles to pass RIGHT");
+    tiles_sort(g->rack,g->rack_count);   /* deal arrives sorted */
+    set_status(g,"New hand dealt. Pass 3 tiles RIGHT");
 }
 void game_select_tile(GameState *g,int index) { if(index>=0 && index<g->rack_count) g->selected=index; }
 /* D-pad cursor: LEFT/RIGHT move one tile, UP/DOWN move one row of seven.
@@ -209,29 +194,29 @@ void game_touch_tile(GameState *g,int index) {
     if(!g->swap_pending){g->first_swap=index;g->swap_pending=1;g->selected=index;set_status(g,"Tile selected; touch another to swap");}
     else {t=g->rack[g->first_swap];g->rack[g->first_swap]=g->rack[index];g->rack[index]=t;g->selected=index;g->swap_pending=0;set_status(g,"Rack rearranged");}
 }
+/* Number of rack tiles South must choose for the current pass. */
+int game_pass_target(const GameState *g) {
+    if (!g) return 0;
+    if (g->phase==PHASE_COURTESY_SELECT) return g->courtesy_count;
+    if ((g->phase==PHASE_CHARLESTON_LEFT || g->phase==PHASE_SECOND_RIGHT) && !g->blind_config)
+        return 3 - (int)g->blind_count;
+    return 3;
+}
 void game_toggle_pass_tile(GameState *g,int index) {
     int i, limit;
     if(index<0||index>=g->rack_count)return;
-    if(g->rack[index].suit==SUIT_JOKER) { set_status(g,"Jokers cannot be passed"); return; }
     if(g->phase!=PHASE_CHARLESTON_RIGHT && g->phase!=PHASE_CHARLESTON_ACROSS &&
        g->phase!=PHASE_CHARLESTON_LEFT && g->phase!=PHASE_SECOND_LEFT &&
        g->phase!=PHASE_SECOND_ACROSS && g->phase!=PHASE_SECOND_RIGHT &&
        g->phase!=PHASE_COURTESY_SELECT)return;
-    limit=(g->phase==PHASE_COURTESY_SELECT)?g->courtesy_count:3;
-    if(limit==0)return;
+    if(g->blind_config)return;                 /* still choosing the blind count */
+    if(g->rack[index].suit==SUIT_JOKER) { set_status(g,"Jokers cannot be passed"); return; }
+    limit=game_pass_target(g);
     for(i=0;i<g->pass_selected_count;i++) if(g->pass_selected[i]==index) {
         for(;i<g->pass_selected_count-1;i++) g->pass_selected[i]=g->pass_selected[i+1];
         --g->pass_selected_count; return;
     }
     if(g->pass_selected_count<limit) {
-        int eligible=0,k;
-        for(k=0;k<g->pass_selected_count;k++)
-            if(g->blind_eligible[1][g->pass_selected[k]]) eligible++;
-        if((g->phase==PHASE_CHARLESTON_LEFT || g->phase==PHASE_SECOND_RIGHT) &&
-           g->blind_count > 0 && g->pass_selected_count < 3 &&
-           g->blind_eligible[1][index] && eligible >= g->blind_count) return;
-        if((g->phase==PHASE_CHARLESTON_LEFT || g->phase==PHASE_SECOND_RIGHT) &&
-           !g->blind_eligible[1][index] && eligible + (3-g->pass_selected_count-1) < g->blind_count) return;
         g->pass_selected[g->pass_selected_count++]=(u8)index;
         if(g->pass_selected_count==limit) game_confirm_pass(g);
     }
@@ -245,7 +230,10 @@ void game_adjust_blind_count(GameState *g,int d) {
 void game_confirm_blind_count(GameState *g) {
     if(g->phase!=PHASE_CHARLESTON_LEFT && g->phase!=PHASE_SECOND_RIGHT)return;
     g->blind_config=0; g->pass_selected_count=0;
-    set_status(g,"Select 3 tiles; marked incoming tiles count as blind");
+    if(g->blind_count>=3) { game_confirm_pass(g); return; }  /* all 3 blind */
+    if(g->blind_count==0) set_status(g,"Choose 3 tiles to pass");
+    else if(g->blind_count==1) set_status(g,"Choose 2 tiles; 1 passes blind");
+    else set_status(g,"Choose 1 tile; 2 pass blind");
 }
 
 static int pass_selection_has_joker(const GameState *g) {
@@ -271,7 +259,7 @@ static void begin_courtesy(GameState *g) {
     g->phase=PHASE_COURTESY_COUNT;
     g->courtesy_count=0;
     g->pass_selected_count=0;
-    set_status(g,"Courtesy pass: LEFT/RIGHT choose 0-3; A confirms");
+    set_status(g,"Courtesy pass? Choose 0-3 tiles");
 }
 
 void game_confirm_pass(GameState *g) {
@@ -285,18 +273,18 @@ void game_confirm_pass(GameState *g) {
         start_play(g);
         return;
     }
-    if(g->pass_selected_count!=3)return;
-    if(g->phase==PHASE_CHARLESTON_RIGHT) { do_pass(g,PASS_RIGHT_OFFSET,3); begin_pass(g,PHASE_CHARLESTON_ACROSS); set_status(g,"Charleston: select 3 tiles to pass ACROSS"); }
-    else if(g->phase==PHASE_CHARLESTON_ACROSS) { do_pass(g,PASS_ACROSS_OFFSET,3); begin_pass(g,PHASE_CHARLESTON_LEFT); g->blind_count=0; g->blind_config=1; set_status(g,"Blind pass optional: LEFT/RIGHT choose 0-3; A confirms"); }
-    else if(g->phase==PHASE_CHARLESTON_LEFT) { do_pass(g,PASS_LEFT_OFFSET,3); g->phase=PHASE_SECOND_DECISION; set_status(g,"Optional second Charleston? LEFT/RIGHT then A"); }
-    else if(g->phase==PHASE_SECOND_LEFT) { do_pass(g,PASS_LEFT_OFFSET,3); begin_pass(g,PHASE_SECOND_ACROSS); set_status(g,"Second Charleston: pass 3 ACROSS"); }
-    else if(g->phase==PHASE_SECOND_ACROSS) { do_pass(g,PASS_ACROSS_OFFSET,3); begin_pass(g,PHASE_SECOND_RIGHT); g->blind_count=0; g->blind_config=1; set_status(g,"Blind pass optional: LEFT/RIGHT choose 0-3; A confirms"); }
+    if(g->pass_selected_count!=game_pass_target(g))return;
+    if(g->phase==PHASE_CHARLESTON_RIGHT) { do_pass(g,PASS_RIGHT_OFFSET,3); begin_pass(g,PHASE_CHARLESTON_ACROSS); set_status(g,"Pass 3 tiles ACROSS"); }
+    else if(g->phase==PHASE_CHARLESTON_ACROSS) { do_pass(g,PASS_ACROSS_OFFSET,3); begin_pass(g,PHASE_CHARLESTON_LEFT); g->blind_count=0; g->blind_config=1; set_status(g,"Blind pass? Choose 0-3"); }
+    else if(g->phase==PHASE_CHARLESTON_LEFT) { do_pass(g,PASS_LEFT_OFFSET,3); g->phase=PHASE_SECOND_DECISION; set_status(g,"Second Charleston?"); }
+    else if(g->phase==PHASE_SECOND_LEFT) { do_pass(g,PASS_LEFT_OFFSET,3); begin_pass(g,PHASE_SECOND_ACROSS); set_status(g,"Pass 3 tiles ACROSS"); }
+    else if(g->phase==PHASE_SECOND_ACROSS) { do_pass(g,PASS_ACROSS_OFFSET,3); begin_pass(g,PHASE_SECOND_RIGHT); g->blind_count=0; g->blind_config=1; set_status(g,"Blind pass? Choose 0-3"); }
     else if(g->phase==PHASE_SECOND_RIGHT) { do_pass(g,PASS_RIGHT_OFFSET,3); begin_courtesy(g); }
 }
 void game_adjust_courtesy(GameState *g,int d) { int n=(int)g->courtesy_count+d; if(n<0)n=0;if(n>3)n=3;g->courtesy_count=(u8)n; }
 void game_confirm_courtesy_count(GameState *g) {
     if(g->courtesy_count==0){start_play(g);}
-    else {g->phase=PHASE_COURTESY_SELECT;g->pass_selected_count=0;set_status(g,"Select courtesy tiles to exchange with opposite player");}
+    else {g->phase=PHASE_COURTESY_SELECT;g->pass_selected_count=0;set_status(g,"Choose your courtesy tiles");}
 }
 void game_confirm_second_charleston(GameState *g,int yes) {
     if(yes){g->second_charleston=1;begin_pass(g,PHASE_SECOND_LEFT);set_status(g,"Second Charleston: pass 3 LEFT");}
@@ -304,23 +292,23 @@ void game_confirm_second_charleston(GameState *g,int yes) {
 }
 void game_draw_for_player(GameState *g) {
     if(g->phase!=PHASE_PLAYER_DRAW)return;
-    if(g->wall_pos>=g->wall_count){g->phase=PHASE_HAND_OVER;set_status(g,"Wall exhausted. Hand is over.");return;}
+    if(g->wall_pos>=g->wall_count){g->phase=PHASE_HAND_OVER;set_status(g,"The wall is empty. Hand over");return;}
     if(g->rack_count<RACK_SIZE) {
         g->rack[g->rack_count++]=g->wall[g->wall_pos++];
         g->self_draw_win_ready=1;
     }
-    g->phase=PHASE_PLAYER_DISCARD;g->selected=0;set_status(g,"Your turn: select a tile and press A to discard");
+    g->phase=PHASE_PLAYER_DISCARD;g->selected=0;set_status(g,"Your turn: discard a tile");
 }
 void game_confirm_player_discard(GameState *g) {
     int i;
     if(g->phase!=PHASE_PLAYER_DISCARD||g->rack_count<=0)return;
-    if(g->discard_count<TILE_SET_SIZE)g->discards[g->discard_count++]=g->rack[g->selected];
+    push_discard(g,g->rack[g->selected],1);
     for(i=g->selected;i<g->rack_count-1;i++)g->rack[i]=g->rack[i+1];
     --g->rack_count;g->selected=0;g->phase=PHASE_AI_TURN;g->current_player=2;
     g->self_draw_win_ready=0;
     g->ai_next_seat=2; g->ai_turns_remaining=3;
     g->exchange_mode=0;
-    set_status(g,"Discard recorded. West is next.");
+    set_status(g,"West is next");
     if (g->discard_count > 0) resolve_discard_claims(g,1);
 }
 void game_discard_selected(GameState *g) {
@@ -340,7 +328,7 @@ void game_advance_ai(GameState *g) {
     n = hand_count(g,seat);
     if (g->wall_pos >= g->wall_count) {
         g->phase = PHASE_HAND_OVER;
-        set_status(g,"Wall exhausted. Hand is over.");
+        set_status(g,"The wall is empty. Hand over");
         return;
     }
     if (*n < RACK_SIZE) hand(g,seat)[(*n)++] = g->wall[g->wall_pos++];
@@ -364,7 +352,7 @@ void game_advance_ai(GameState *g) {
         set_status(g,"Your turn: draw a tile");
     } else {
         g->phase = PHASE_AI_TURN;
-        set_status(g,"Opponent turn continuing");
+        set_status(g,"Opponents are playing");
     }
 }
 
@@ -574,7 +562,7 @@ static int finish_mahjongg_for_seat(GameState *g, int seat, const Tile *extra, i
     g->claim_window_open=0; g->claim_is_mahjongg=0; g->self_draw_win_ready=0;
     g->claim_selected_count=0; g->exchange_mode=0; g->view_mode=VIEW_RACK;
     g->phase=PHASE_HAND_WON;
-    set_status(g,seat==1?"MAH JONGG! Exact verified 2026 card match.":
+    set_status(g,seat==1?"MAH JONGG!":
                          "Opponent declared MAH JONGG. Exact verified 2026 card match.");
     return 1;
 }
@@ -604,7 +592,7 @@ static void ai_discard_after_exposure(GameState *g, int seat) {
         }
     }
     if (best<0) { ai_discard(g,seat); return; }
-    if (g->discard_count<TILE_SET_SIZE) g->discards[g->discard_count++]=rack[best];
+    push_discard(g,rack[best],seat);
     for (i=best;i<count-1;i++) rack[i]=rack[i+1];
     --(*hand_count(g,seat));
 }
@@ -638,7 +626,7 @@ static int commit_ai_exposure(GameState *g, int seat, Tile called,
     ai_discard_after_exposure(g,seat); /* The call requires an immediate safe discard. */
     g->current_player=(u8)seat;
     set_ai_queue_after_seat(g,seat);
-    set_status(g,"Opponent called an exposure and discarded.");
+    set_status(g,"An opponent called a discard");
     return 1;
 }
 
@@ -710,7 +698,7 @@ static int finish_mahjongg(GameState *g, const Tile *extra, int extra_count) {
     g->exchange_mode = 0;
     g->view_mode = VIEW_RACK;
     g->phase = PHASE_HAND_WON;
-    set_status(g, "MAH JONGG! Exact verified 2026 card match.");
+    set_status(g, "MAH JONGG!");
     return 1;
 }
 
@@ -788,9 +776,9 @@ int game_offer_discard_claim(GameState *g, Tile tile, int owner_seat, int claima
     memset(g->claim_selected,0,sizeof(g->claim_selected));
     g->phase = PHASE_CLAIM_WINDOW;
     if (mahjongg_possible)
-        set_status(g, "MAH JONGG available! Press Y to claim the win.");
+        set_status(g, "That tile completes your hand!");
     else
-        set_status(g, "Discard available: choose Pung/Kong/Quint/Sextet or pass");
+        set_status(g, "You can call that discard");
     return 1;
 }
 
@@ -837,7 +825,7 @@ int game_claim_discard(GameState *g, int group_size, const u8 *indices) {
     g->selected = 0;
     g->ai_next_seat = 2;
     g->ai_turns_remaining = 3;
-    set_status(g, "Exposure claimed. Discard one tile to complete your turn.");
+    set_status(g, "Called! Now discard a tile");
     return 1;
 }
 
@@ -942,7 +930,7 @@ int game_exchange_begin(GameState *g) {
     while (g->exchange_joker_position < g->exposures[seat][exposure].count &&
            g->exposures[seat][exposure].tiles[g->exchange_joker_position].suit != SUIT_JOKER)
         ++g->exchange_joker_position;
-    set_status(g,"Joker exchange: choose a matching natural tile; A confirms");
+    set_status(g,"Joker swap: pick your matching tile");
     return 1;
 }
 
@@ -1001,13 +989,19 @@ void game_close_claim_window(GameState *g) {
     if (g->phase == PHASE_CLAIM_WINDOW) {
         g->phase = g->claim_resume_phase;
         if (g->phase == PHASE_AI_TURN)
-            set_status(g,"Claim declined. Next opponent continues.");
+            set_status(g,"Discard passed");
         else
-            set_status(g,"Claim declined. Your turn to draw.");
+            set_status(g,"Discard passed. Your turn to draw");
     }
 }
 
-void game_sort_rack(GameState *g){tiles_sort(g->rack,g->rack_count);g->selected=0;g->swap_pending=0;set_status(g,"Rack sorted");}
+/* Sort South's rack. Not while calling a discard (chosen tiles are by index). */
+void game_sort_rack(GameState *g){
+    if(!g || g->phase==PHASE_CLAIM_WINDOW || g->exchange_mode) return;
+    tiles_sort(g->rack,g->rack_count);
+    g->selected=0; g->swap_pending=0; g->pass_selected_count=0;
+    set_status(g,"Rack sorted");
+}
 void game_open_typed_card(GameState *g){g->return_view_mode=VIEW_RACK;g->view_mode=VIEW_TYPED_CARD;g->typed_card_index=0;g->typed_card_detail=0;set_status(g,"2026 typed card");}
 void game_typed_card_move(GameState *g,int d){int n=(int)g->typed_card_index+d;if(n<0)n=0;if(n>=55)n=54;g->typed_card_index=(u8)n;}
 void game_typed_card_toggle_detail(GameState *g){g->typed_card_detail=!g->typed_card_detail;}

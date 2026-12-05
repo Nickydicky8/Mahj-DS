@@ -1,5 +1,42 @@
 # Changelog
 
+## v23 — readable screens and a working blind pass (2026-12-05)
+
+First real play test (melonDS, v22) found: half-drawn screens, only one rack
+row visible, flashing text, lines wrapping, and a freeze on the blind pass.
+
+Display
+- New `source/screen.c`: both screens are drawn into RAM buffers each frame and
+  only changed characters are sent to the console (BlocksDS `consoleSetCursor`
+  + `consolePrintString`). Removed the per-frame `consoleClear` + `printf`
+  redraw: it flickered, tore mid-screen, and BlocksDS's buffered stdout sent
+  text late, which hid the second rack row and made text flash.
+- `render.c` rewritten for the 32 x 24 text grid: nothing wraps or runs off.
+  Top screen: opponents (tile counts, exposures), last 28 discards with who
+  threw the last one, you, a phase banner and the latest message. Bottom
+  screen: two rows of 7 tiles with a `^^` cursor, chosen tiles in `*`, clear
+  prompts and the buttons that apply right now. Card list shows 12 hands per
+  page with the rule of the selected hand.
+- Opponents now take about 2/3 second per turn so you can follow them.
+- The rack is sorted when dealt; START sorts it any time during a hand.
+- Shorter status messages.
+
+Rules
+- Blind pass now works the standard way: on the first Left or the last Right,
+  choose 0-3 blind tiles; that many of the tiles coming to you are passed
+  straight on, unseen, and you choose only the rest from your rack (choosing
+  3 passes immediately). v22 used tiles from the Across pass instead, and
+  with 3 blind there was nothing selectable on screen, which looked frozen.
+- Each discard now records who threw it.
+
+Tests
+- The PC test harness now emulates both 32 x 24 consoles (wrapping and
+  scrolling) and checks every frame of a 60,000-frame random game shows exactly
+  what was meant, with no overflow and no scrolling.
+- New `tests/test_render.c` draws every screen in every phase (claims, Joker
+  swap, wins, all 55 card entries) with worst-case content and checks it fits.
+- New blind-pass test for 0, 1, 2 and 3 blind tiles.
+
 ## v22 — DS-only ROM and icon (2026-12-05)
 
 - RetroArch's melonDS DS core refused the v21 ROM ("DSi mode requires a NAND

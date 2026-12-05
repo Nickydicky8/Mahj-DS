@@ -4,7 +4,7 @@ American Mah Jongg for the Nintendo DS, playable on DS / DS Lite hardware and
 Android emulators such as DraStic. You play South against three computer
 opponents using the 2026 card. Written in C with BlocksDS (libnds).
 
-**Current version: v22** — text prototype built with BlocksDS; DS-only and DSi ROMs.
+**Current version: v23** — playable text prototype (BlocksDS); DS-only and DSi ROMs.
 Final graphics will be retro pixel art.
 
 ## Status
@@ -25,18 +25,21 @@ Final graphics will be retro pixel art.
 | When | Controls |
 |---|---|
 | Charleston / courtesy | Tap a tile, or D-pad + A, to mark it; B clears. The pass goes when enough tiles are marked. |
-| Blind / courtesy / second-Charleston prompts | Left/Right change the number or Yes/No; A confirms |
+| Blind pass (first Left, last Right) | Left/Right choose 0-3 blind tiles (passed on unseen from the tiles coming to you); A confirms, then choose the rest |
+| Courtesy / second-Charleston prompts | Left/Right change the number or Yes/No; A confirms |
+| Any time during a hand | START sorts your rack |
 | Your draw | A draws from the wall |
 | Your discard | Tap or D-pad to choose; A discards; SELECT starts a Joker exchange |
 | Joker exchange | L/R choose an exposure, X choose a Joker, tap/D-pad your matching tile, A exchange, B exit |
 | Opponent discards a tile you can use | Mah Jongg: Y claims, B passes. Exposure: L/R group size, mark tiles with A or tap, Y calls, B passes |
-| Any time | X card list (Up/Down, Left/Right jump, A details, B back); Y hand analysis (A declares Mah Jongg when exact) |
+| Any time | X card list (Up/Down hand, Left/Right or L/R page, A details, B back); Y hand check (A declares Mah Jongg when exact) |
 | Hand over | START deals a new hand |
 
 ## Project layout
 
 - `source/` — game code. `game.c` rules and turn engine, `card_analyzer.c`
-  hand matching, `render.c` / `input.c` DS screens and controls.
+  hand matching, `render.c` / `input.c` DS screens and controls, `screen.c`
+  flicker-free text buffers.
 - `cards/` — the 2026 card data. `build_2026_patterns.py` is the single
   source of hand definitions and generates `source/card_patterns.h`;
   `2026-pattern-audit.md` lists every row in plain language.

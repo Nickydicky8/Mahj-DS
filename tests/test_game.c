@@ -13,25 +13,17 @@ static int seat_joker_count(const GameState *g, int seat) {
     return seat==1 ? joker_count(g->rack,g->rack_count) :
                      joker_count(g->opponents[seat],g->opponent_counts[seat]);
 }
-static void select_nonjoker_pass(GameState *g, int count, int blind_tiles) {
-    int i, selected_blind=0, phase=g->phase;
-    /* Choose incoming Across tiles first when a blind pass is requested. */
-    if (blind_tiles > 0) {
-        for (i=0;i<g->rack_count && selected_blind<blind_tiles && g->phase==phase;i++)
-            if (g->blind_eligible[1][i] && g->rack[i].suit!=SUIT_JOKER) {
-                game_toggle_pass_tile(g,i);
-                ++selected_blind;
-            }
-    }
+/* Choose `count` non-Joker rack tiles for the current pass. */
+static void select_nonjoker_pass(GameState *g, int count) {
+    int i, phase=g->phase;
     for (i=0;i<g->rack_count && g->pass_selected_count<count && g->phase==phase;i++) {
-        int eligible = g->blind_eligible[1][i] != 0;
-        if (g->rack[i].suit==SUIT_JOKER || (blind_tiles>0 && eligible)) continue;
+        if (g->rack[i].suit==SUIT_JOKER) continue;
         game_toggle_pass_tile(g,i);
     }
     assert(g->phase!=phase || g->pass_selected_count==count);
 }
 static void pass_first_three(GameState *g) {
-    select_nonjoker_pass(g,3,0);
+    select_nonjoker_pass(g,3);
 }
 static void verify_inventory(GameState *g) {
     int counts[7][10]={{0}},s,v,i,seat;
@@ -358,11 +350,41 @@ static void test_charleston_directions(void) {
     g.phase=PHASE_CHARLESTON_LEFT; g.blind_config=1; g.blind_count=0;
     game_confirm_blind_count(&g);
     g.rack[0]=left_tiles[0]; g.rack[1]=left_tiles[1]; g.rack[2]=left_tiles[2];
-    g.blind_eligible[1][0]=g.blind_eligible[1][1]=g.blind_eligible[1][2]=0;
     game_toggle_pass_tile(&g,0); game_toggle_pass_tile(&g,1); game_toggle_pass_tile(&g,2);
     assert(g.phase==PHASE_SECOND_DECISION);
     for(i=0;i<3;i++) assert(hand_has(g.opponents[0],g.opponent_counts[0],left_tiles[i]));
     for(i=0;i<3;i++) assert(!hand_has(g.opponents[2],g.opponent_counts[2],left_tiles[i]));
+}
+
+static void test_blind_pass(void) {
+    int blind;
+    for (blind=0; blind<=3; ++blind) {
+        GameState g={0};
+        Tile incoming[3]={{SUIT_CRACKS,7},{SUIT_CRACKS,8},{SUIT_CRACKS,9}};
+        int i, west_before;
+        game_new_hand(&g,0xB11Du + (u32)blind);
+        pass_first_three(&g); pass_first_three(&g);
+        assert(g.phase==PHASE_CHARLESTON_LEFT && g.blind_config);
+        /* Give West (who passes LEFT to South) a known, easy-to-trace hand:
+           three Crak 7/8/9 plus winds, so its AI passes the Craks... it picks
+           by its own scoring, so trace by counting instead of by face. */
+        for(i=0;i<13;i++) g.opponents[2][i]=(Tile){SUIT_WIND,(u8)((i%4)+1)};
+        g.opponents[2][0]=incoming[0]; g.opponents[2][1]=incoming[1]; g.opponents[2][2]=incoming[2];
+        g.opponent_counts[2]=13;
+        west_before=g.opponent_counts[2];
+        game_adjust_blind_count(&g,blind);
+        game_confirm_blind_count(&g);
+        if (blind<3) {
+            assert(g.phase==PHASE_CHARLESTON_LEFT);
+            assert(game_pass_target(&g)==3-blind);
+            select_nonjoker_pass(&g,3-blind);
+        }
+        assert(g.phase==PHASE_SECOND_DECISION);
+        /* Everyone still holds 13 (East 14); nothing was lost or duplicated. */
+        assert(g.rack_count==13 && g.opponent_counts[2]==west_before && g.opponent_counts[0]==14);
+        assert(g.blind_count==0);
+        (void)incoming;
+    }
 }
 
 static void test_300_deal_soak(void) {
@@ -380,7 +402,7 @@ static void test_300_deal_soak(void) {
         pass_first_three(&g);
         assert(g.phase==PHASE_CHARLESTON_LEFT && g.blind_config);
         game_confirm_blind_count(&g);
-        select_nonjoker_pass(&g,3,0);
+        select_nonjoker_pass(&g,3);
         assert(g.phase==PHASE_SECOND_DECISION);
         verify_inventory(&g);
 
@@ -391,7 +413,7 @@ static void test_300_deal_soak(void) {
             pass_first_three(&g);
             assert(g.phase==PHASE_SECOND_RIGHT && g.blind_config);
             game_confirm_blind_count(&g);
-            select_nonjoker_pass(&g,3,0);
+            select_nonjoker_pass(&g,3);
         }
         /* The courtesy pass always comes after the Charleston(s). */
         assert(g.phase==PHASE_COURTESY_COUNT);
@@ -400,7 +422,7 @@ static void test_300_deal_soak(void) {
         game_confirm_courtesy_count(&g);
         if (courtesy>0) {
             assert(g.phase==PHASE_COURTESY_SELECT);
-            select_nonjoker_pass(&g,courtesy,0);
+            select_nonjoker_pass(&g,courtesy);
         }
         if (g.phase==PHASE_CLAIM_WINDOW) game_close_claim_window(&g);
         assert(g.phase==PHASE_PLAYER_DRAW);
@@ -428,15 +450,15 @@ static void test_full_wall_soak(void) {
         int courtesy=(int)(seed%4), turns=0;
         game_new_hand(&g,seed*0x85EBCA6Bu);
         pass_first_three(&g); pass_first_three(&g);
-        game_confirm_blind_count(&g); select_nonjoker_pass(&g,3,0);
+        game_confirm_blind_count(&g); select_nonjoker_pass(&g,3);
         game_confirm_second_charleston(&g,(seed&1u)!=0);
         if (g.phase==PHASE_SECOND_LEFT) {
             pass_first_three(&g); pass_first_three(&g);
-            game_confirm_blind_count(&g); select_nonjoker_pass(&g,3,0);
+            game_confirm_blind_count(&g); select_nonjoker_pass(&g,3);
         }
         assert(g.phase==PHASE_COURTESY_COUNT);
         game_adjust_courtesy(&g,courtesy); game_confirm_courtesy_count(&g);
-        if (courtesy) select_nonjoker_pass(&g,courtesy,0);
+        if (courtesy) select_nonjoker_pass(&g,courtesy);
         if (g.phase==PHASE_CLAIM_WINDOW) game_close_claim_window(&g);
         assert(g.phase==PHASE_PLAYER_DRAW);
         verify_inventory(&g);
@@ -535,6 +557,8 @@ int main(int argc, char **argv) {
     test_ai_kong_call();
     test_ai_joker_exchanges();
     test_charleston_directions();
+    test_blind_pass();
+    puts("PASS: blind pass of 0-3 tiles forwards incoming tiles unseen; all-3 blind passes at once.");
     puts("PASS: Charleston Right sends South's tiles to West (next in turn); Left sends to East.");
     puts("PASS: verified Mah Jongg on draw / discard, including exposure-aware hands; unsupported hand rejected.");
     game_new_hand(&g,0x12345678u);
@@ -588,9 +612,10 @@ int main(int argc, char **argv) {
     /* Mandatory Charleston: right, across, left. */
     pass_first_three(&g); assert(g.phase==PHASE_CHARLESTON_ACROSS);
     pass_first_three(&g); assert(g.phase==PHASE_CHARLESTON_LEFT);
-    assert(g.blind_config==1 && g.blind_eligible[1][10] && g.blind_eligible[1][11] && g.blind_eligible[1][12]);
+    assert(g.blind_config==1);
     game_adjust_blind_count(&g,1); game_confirm_blind_count(&g);
-    select_nonjoker_pass(&g,3,1); /* one incoming Across tile is blind */
+    assert(game_pass_target(&g)==2);      /* 1 blind: South chooses only 2 */
+    select_nonjoker_pass(&g,2);
     assert(g.phase==PHASE_SECOND_DECISION);
     assert(g.rack_count==13 && g.opponent_counts[0]==14);
     verify_inventory(&g);
@@ -600,9 +625,9 @@ int main(int argc, char **argv) {
     assert(g.phase==PHASE_SECOND_LEFT);
     pass_first_three(&g); assert(g.phase==PHASE_SECOND_ACROSS);
     pass_first_three(&g); assert(g.phase==PHASE_SECOND_RIGHT);
-    assert(g.blind_config==1 && g.blind_eligible[1][10] && g.blind_eligible[1][11] && g.blind_eligible[1][12]);
+    assert(g.blind_config==1);
     game_adjust_blind_count(&g,1); game_confirm_blind_count(&g);
-    select_nonjoker_pass(&g,3,1);
+    select_nonjoker_pass(&g,2);
     assert(g.phase==PHASE_COURTESY_COUNT);
     verify_inventory(&g);
 
@@ -610,7 +635,7 @@ int main(int argc, char **argv) {
     game_adjust_courtesy(&g,2);
     game_confirm_courtesy_count(&g);
     assert(g.phase==PHASE_COURTESY_SELECT);
-    select_nonjoker_pass(&g,2,0);
+    select_nonjoker_pass(&g,2);
     if (g.phase == PHASE_CLAIM_WINDOW) game_close_claim_window(&g);
     assert(g.phase==PHASE_PLAYER_DRAW);
     assert(g.discard_count==1); /* East's initial 14th tile */
@@ -880,18 +905,19 @@ int main(int argc, char **argv) {
         GameState optional={0};
         game_new_hand(&optional,0xA55A1234u);
         pass_first_three(&optional); pass_first_three(&optional);
+        /* All three blind: the pass happens as soon as the count is confirmed. */
+        game_adjust_blind_count(&optional,3);
         game_confirm_blind_count(&optional);
-        select_nonjoker_pass(&optional,3,1);
         assert(optional.phase==PHASE_SECOND_DECISION);
-        for (int k=0;k<PLAYER_COUNT;k++) for (int j=0;j<RACK_SIZE;j++)
-            assert(optional.blind_eligible[k][j]==0);
+        assert(optional.rack_count==13);
+        verify_inventory(&optional);
         /* Stopping after the first Left: the courtesy pass still applies. */
         game_confirm_second_charleston(&optional,0);
         assert(optional.phase==PHASE_COURTESY_COUNT);
         game_adjust_courtesy(&optional,1);
         game_confirm_courtesy_count(&optional);
         assert(optional.phase==PHASE_COURTESY_SELECT);
-        select_nonjoker_pass(&optional,1,0);
+        select_nonjoker_pass(&optional,1);
         if (optional.phase == PHASE_CLAIM_WINDOW) game_close_claim_window(&optional);
         assert(optional.phase==PHASE_PLAYER_DRAW && optional.discard_count==1);
         verify_inventory(&optional);

@@ -1,4 +1,4 @@
-# AI handoff — Mahj DS (v22)
+# AI handoff — Mahj DS (v23)
 
 Read this first when continuing the project in a new session. Verify claims
 against the actual files; this note can lag the code.
@@ -17,7 +17,7 @@ against the actual files; this note can lag the code.
 - Repository: https://github.com/Nickydicky8/Mahj-DS (public; the user chose
   this and is fine with it). Do not add card scans or images back in.
 
-## 2. Status at v22
+## 2. Status at v23
 - Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
   optional second Charleston Left/Across/Right, blind passes on first Left and
   last Right, then optional courtesy pass; Jokers never passable; Flowers are
@@ -72,9 +72,15 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
   showed white screens in melonDS.
 - `main.c` colours both screens' backdrop first (boot signal), then a plain
   `for (;;)` loop with `swiWaitForVBlank()`.
-- Screen text goes through `con_printf` (printf on the DS). libnds calls in use:
-  videoSetMode(Sub), vramSetBankA/C, consoleInit (7th arg is mainDisplay),
-  consoleSelect, consoleClear, scanKeys, keysDown, keysHeld, touchRead,
+- Display (v23): render.c draws both screens into `TextScreen` RAM buffers
+  (`screen.c`); `scr_present` sends only changed runs via `consoleSelect` +
+  `consoleSetCursor(con, x, y)` + `consolePrintString`. Never use printf for
+  screen text (BlocksDS stdout is buffered: text arrived late and flashed) and
+  never `consoleClear` per frame (flicker/tearing). Rows 0-22 only (row 23 could
+  scroll). Rack layout constants live in render.h and drive input.c's touch map.
+- libnds calls in use: videoSetMode(Sub), vramSetBankA/C, consoleInit (7th arg
+  is mainDisplay), consoleSelect, consoleClear (start-up only), consoleSetCursor,
+  consolePrintString, scanKeys, keysDown, keysHeld, touchRead,
   swiWaitForVBlank, BG_PALETTE / BG_PALETTE_SUB, RGB15, time().
 - Workflow `.github/workflows/build-nds.yml`: tests, sanitizers, BlocksDS build,
   artifact `MahjDS-ROM`. `BUILD_ON_GITHUB.md` embeds a copy; mismatches are notes.
@@ -88,19 +94,24 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
 - Not yet verified by the user: whether the BlocksDS ROM boots in DraStic/melonDS.
 
 ## 7. Known simplifications and risks
+- Blind pass (v23): South picks N (0-3); N of the tiles arriving from the
+  passing neighbour go straight on unseen (do_pass), South chooses 3-N.
+  AI players never blind-pass.
+- Opponent turns are paced in main.c (AI_TURN_FRAMES = 40); game logic itself
+  still advances one opponent per game_advance_ai call.
+- The rack is sorted at deal (game_new_hand) and by START (game_sort_rack).
 - AI picks tiles by simple scoring; it is not strategic.
 - Courtesy pass: every pair of opposite players exchanges the count South
   chose; real play lets each pair agree its own count.
 - The second Charleston is decided by South alone.
 - East does not rotate between hands; there is no running score.
-- The screens are redrawn with consoleClear every frame (possible flicker).
 - The matcher scans all 1,589 patterns per check; fine for now, but AI work
   should cache per-turn results on the 67 MHz ARM9.
 
 ## 8. Plan
-1. **First ROM (now):** v21 built on GitHub; RetroArch melonDS DS refused the
-   hybrid ROM (DSi NAND). v22 adds the DS-only ROM; needs a boot test in
-   RetroArch melonDS DS and DraStic. Fix anything found.
+1. **Playable text prototype (now):** v22 booted in melonDS (RetroArch); its
+   first play test found display tearing/flashing, a hidden second rack row and
+   a blind-pass freeze, all fixed in v23. Next: user re-tests v23, incl. claims.
 2. **Full game loop:** scoring and payments (section 5), wall game, East
    rotation, running scores, end-of-hand summary and next-hand flow.
 3. **AI:** pick target hands by distance from the current tiles; use them for

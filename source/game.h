@@ -29,6 +29,7 @@ typedef struct {
     Tile wall[TILE_SET_SIZE];
     int wall_count, wall_pos;
     Tile discards[TILE_SET_SIZE];
+    u8 discard_owner[TILE_SET_SIZE];      /* seat that made each discard */
     int discard_count;
     Exposure exposures[PLAYER_COUNT][MAX_EXPOSURES];
     u8 exposure_count[PLAYER_COUNT];
@@ -51,7 +52,6 @@ typedef struct {
     u8 pass_selected[3];
     u8 pass_selected_count;
     u8 courtesy_count;
-    u8 blind_eligible[PLAYER_COUNT][RACK_SIZE];
     u8 blind_count;
     u8 blind_config;
     u8 hand_number;
@@ -63,7 +63,6 @@ typedef struct {
     char winning_notation[32];
     u8 phase;
     u8 second_charleston;
-    u8 blind_pass_pending; /* reserved for the next rules milestone */
     u8 view_mode;
     u8 typed_card_index, typed_card_detail, return_view_mode;
     char status[64];
@@ -80,6 +79,7 @@ void game_confirm_pass(GameState *game);
 void game_adjust_courtesy(GameState *game, int delta);
 void game_adjust_blind_count(GameState *game, int delta);
 void game_confirm_blind_count(GameState *game);
+int game_pass_target(const GameState *game);
 void game_confirm_courtesy_count(GameState *game);
 void game_confirm_second_charleston(GameState *game, int yes);
 void game_draw_for_player(GameState *game);

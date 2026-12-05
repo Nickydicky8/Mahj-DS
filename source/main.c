@@ -4,8 +4,11 @@
 #include "input.h"
 #include "render.h"
 
+#define AI_TURN_FRAMES 40
+
 int main(void) {
     GameState game = {0};
+    int ai_wait = 0;
 
     /* Boot signal: colour both screens before anything else, so a white
        screen always means the program never started. */
@@ -21,7 +24,13 @@ int main(void) {
     for (;;) {
         swiWaitForVBlank();
         input_update(&game);
-        game_advance_ai(&game);
+        /* Pace the opponents: one opponent turn every AI_TURN_FRAMES frames
+           (60 frames = 1 second) so you can follow each discard. */
+        if (game.phase == PHASE_AI_TURN && game.view_mode == VIEW_RACK) {
+            if (++ai_wait >= AI_TURN_FRAMES) { ai_wait = 0; game_advance_ai(&game); }
+        } else {
+            ai_wait = 0;
+        }
         render_game(&game);
     }
     return 0;

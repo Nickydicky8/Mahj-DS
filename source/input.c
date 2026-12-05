@@ -1,17 +1,20 @@
 #include "input.h"
+#include "render.h"
 #include <nds.h>
 #include <stdio.h>
 #include <time.h>
 
 static int rack_index_from_touch(int x, int y) {
+    /* Same grid as render.c: 7 tiles per row, each RACK_CELL_W text cells
+       (32 px) wide from text column RACK_TEXT_COL0. Each row's touch band is
+       32 px tall around its text row, split halfway between the two rows. */
     int col, row;
-    /* render_rack draws a 7 x 2 grid of 4-character cells starting at text
-       column 2, on text rows 5 and 11: pixels x=16+32*col, y=40 and y=88.
-       Each touch band is centred on its text row. */
-    if (x < 16 || x >= 240) return -1;
-    col = (x - 16) / 32;
-    if (y >= 20 && y < 68) row = 0;
-    else if (y >= 68 && y < 116) row = 1;
+    int left = RACK_TEXT_COL0 * 8, cell = RACK_CELL_W * 8;
+    int y0 = RACK_TEXT_ROW0 * 8 + 4, y1 = RACK_TEXT_ROW1 * 8 + 4, mid = (y0 + y1) / 2;
+    if (x < left || x >= left + 7 * cell) return -1;
+    col = (x - left) / cell;
+    if (y >= y0 - 16 && y < mid) row = 0;
+    else if (y >= mid && y < y1 + 16) row = 1;
     else return -1;
     return row * 7 + col;
 }
@@ -21,6 +24,14 @@ void input_update(GameState *game) {
     scanKeys();
     down = keysDown();
     held = keysHeld();
+
+    /* START sorts the rack at any time during a hand (new hand when it ends). */
+    if ((down & KEY_START) && game->view_mode == VIEW_RACK &&
+        game->phase != PHASE_HAND_OVER && game->phase != PHASE_HAND_WON &&
+        game->phase != PHASE_CLAIM_WINDOW) {
+        game_sort_rack(game);
+        return;
+    }
 
     if (game->view_mode == VIEW_ANALYSIS) {
         if (down & KEY_A) {
@@ -37,8 +48,8 @@ void input_update(GameState *game) {
         if (down & KEY_A) game_typed_card_toggle_detail(game);
         if (down & KEY_UP) game_typed_card_move(game, -1);
         if (down & KEY_DOWN) game_typed_card_move(game, 1);
-        if (down & KEY_LEFT) game_typed_card_move(game, -6);
-        if (down & KEY_RIGHT) game_typed_card_move(game, 6);
+        if (down & (KEY_LEFT | KEY_L)) game_typed_card_move(game, -CARD_PAGE_SIZE);
+        if (down & (KEY_RIGHT | KEY_R)) game_typed_card_move(game, CARD_PAGE_SIZE);
         return;
     }
 

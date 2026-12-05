@@ -1,13 +1,16 @@
 #ifndef TEST_NDS_STUB_H
 #define TEST_NDS_STUB_H
+/* Minimal PC stand-in for the parts of libnds (BlocksDS) Mahj DS uses.
+   Not the real API: just enough to compile, link and run the game on a PC. */
 #include <stdint.h>
+#include <stdbool.h>
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
 #define RGB15(r,g,b) ((u16)((r) | ((g) << 5) | ((b) << 10)))
 extern u16 BG_PALETTE[256];
 extern u16 BG_PALETTE_SUB[256];
-typedef struct { int dummy; } PrintConsole;
+typedef struct { int screen; int x, y; } PrintConsole;
 typedef struct { int px, py; } touchPosition;
 #define MODE_0_2D 0
 #define VRAM_A_MAIN_BG 0
@@ -31,12 +34,11 @@ void videoSetMode(int mode);
 void videoSetModeSub(int mode);
 void vramSetBankA(int bank);
 void vramSetBankC(int bank);
-/* Real libnds: consoleInit(console, layer, type, size, mapBase, tileBase, bool mainDisplay, bool loadGraphics). */
-void consoleInit(PrintConsole *c, int layer, int type, int size, int mapBase, int tileBase, int mainDisplay, int loadGraphics);
-void consoleSelect(PrintConsole *c);
+PrintConsole *consoleInit(PrintConsole *c, int layer, int type, int size, int mapBase, int tileBase, bool mainDisplay, bool loadGraphics);
+PrintConsole *consoleSelect(PrintConsole *c);
 void consoleClear(void);
-/* render.c's con_printf is redirected here by the host build. */
-int stub_con_printf(const char *fmt, ...);
+void consoleSetCursor(PrintConsole *c, int x, int y);
+void consolePrintString(const char *str);
 void scanKeys(void);
 u32 keysDown(void);
 u32 keysHeld(void);

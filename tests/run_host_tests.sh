@@ -51,6 +51,11 @@ assert plte_len<=16*3, plte_len
 main_c=open(os.path.join(root,"source","main.c"),encoding="utf-8").read()
 assert "pmMainLoop" not in main_c, "pmMainLoop is calico-only; BlocksDS uses a plain loop"
 assert "BG_PALETTE_SUB[0]" in main_c, "boot must colour both screens first"
+render_c=open(os.path.join(root,"source","render.c"),encoding="utf-8").read()
+assert "printf(" not in render_c.replace("snprintf(","").replace("vsnprintf(",""), \
+    "render.c must draw through screen.c, never printf (stdout is buffered on BlocksDS)"
+assert "consoleClear();" in render_c and render_c.count("consoleClear()") == 2, \
+    "consoleClear only at start-up; per-frame clears cause flicker"
 workflow=open(os.path.join(root,".github","workflows","build-nds.yml"),encoding="utf-8").read()
 # The workflow lives in the hidden .github folder, which is easy to miss when
 # uploading through the GitHub website, so problems here are notes only.
@@ -78,10 +83,15 @@ PYCODE
 # host stand-ins for libnds, then run the real main loop with random input under
 # AddressSanitizer + UBSan. A missing function fails here, not on the DS build.
 cc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer \
-  -Dcon_printf=stub_con_printf -I"$ROOT/tests/stubs" -I"$ROOT/source" "$ROOT"/source/*.c "$ROOT/tests/stubs/nds_stub.c" \
+  -I"$ROOT/tests/stubs" -I"$ROOT/source" "$ROOT"/source/*.c "$ROOT/tests/stubs/nds_stub.c" \
   -o "$TMP/mahjds_host"
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
   "$TMP/mahjds_host"
+# Every screen, in every phase, must fit the 32 x 23 text area.
+cc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"$ROOT/tests/stubs" -I"$ROOT/source" "$ROOT/tests/test_render.c" \
+  $(ls "$ROOT"/source/*.c | grep -v '/main.c$') "$ROOT/tests/stubs/nds_stub.c" -o "$TMP/test_render"
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$TMP/test_render"
 # Syntax-check all C files against a minimal libnds API stub; this is not a DS cross-build.
 for file in "$ROOT"/source/*.c; do
   cc -std=gnu99 -Wall -Wextra -Werror -Wno-unused-parameter -fsyntax-only \
