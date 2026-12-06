@@ -11,9 +11,13 @@ BLOCKSDS	?= /opt/blocksds/core
 # Name of the resulting .nds file
 NAME		:= MahjDS
 
+# Version: one line in the VERSION file (also source/version.h; the GitHub
+# workflow names the ROMs MahjDS-<version>.nds).
+VERSION		:= $(strip $(shell cat VERSION))
+
 # Text shown in DS menus, TWiLight Menu++ and emulator ROM lists
 GAME_TITLE	:= Mahj DS
-GAME_SUBTITLE	:= American Mah Jongg
+GAME_SUBTITLE	:= American Mah Jongg $(VERSION)
 GAME_AUTHOR	:= 2026 card
 # 32x32, 16-colour pixel-art icon (project root)
 GAME_ICON	:= icon.png

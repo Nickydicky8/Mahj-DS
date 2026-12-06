@@ -10,6 +10,7 @@ static int *hand_count(GameState *g, int seat) { return seat == GAME_VIEWER(g) ?
 static void set_status(GameState *g, const char *s) { snprintf(g->status, sizeof(g->status), "%s", s); }
 static const char *const seat_word[PLAYER_COUNT] = {"EAST", "SOUTH", "WEST", "NORTH"};
 #define IS_HUMAN(g, seat) GAME_IS_HUMAN(g, seat)
+#define AI_CALL_SCORE 11
 
 int game_human_count(const GameState *g) {
     int seat, n = 0;
@@ -211,6 +212,7 @@ static void begin_human_draw(GameState *g, int seat) {
 /* After a discard and every claim on it: the computers play on, or the next
    person draws (unless a claim window, a call or a win took over). */
 static void continue_after_claims(GameState *g) {
+    if (g->call_window) return;              /* pass and play: people may still call */
     if (g->phase == PHASE_CLAIM_WINDOW || g->phase == PHASE_HAND_WON ||
         g->phase == PHASE_HAND_OVER || g->phase == PHASE_PLAYER_DISCARD) return;
     if (g->claim_resume_phase == PHASE_AI_TURN && g->ai_turns_remaining > 0) {
@@ -532,7 +534,7 @@ void game_discard_selected(GameState *g) {
 }
 void game_advance_ai(GameState *g) {
     int seat, *n;
-    if (!g || g->phase != PHASE_AI_TURN || g->view_mode != VIEW_RACK || g->handoff) return;
+    if (!g || g->phase != PHASE_AI_TURN || g->view_mode != VIEW_RACK || g->handoff || g->call_window) return;
     if (g->ai_turns_remaining == 0) {
         begin_human_draw(g, next_human_from(g, g->ai_next_seat));
         return;
@@ -599,49 +601,6 @@ static int analyze_player_hand(const GameState *g, const Tile *extra, int extra_
  * discarding one remaining rack tile, the 13-tile hand is still a subset of at
  * least one supported 2026 pattern. The next draw could then complete it.
  */
-static int exposure_leaves_card_path(const GameState *g, int group_size,
-                                     const u8 *indices) {
-    Tile remaining[RACK_SIZE], candidate[RACK_SIZE];
-    CardExposureGroup groups[MAX_EXPOSURES];
-    CardMatchResult matches[8];
-    u8 selected[RACK_SIZE] = {0};
-    int i,j,count=0,group_count=0,discard;
-    if (!g || !indices || group_size < 3 || group_size > 6 ||
-        g->exposure_count[GAME_VIEWER(g)] >= MAX_EXPOSURES) return 0;
-    if (g->rack_count + player_exposed_tile_count(g) != RACK_SIZE - 1) return 0;
-    for (i=0; i<group_size-1; ++i) {
-        if (indices[i] >= g->rack_count || selected[indices[i]]) return 0;
-        selected[indices[i]]=1;
-    }
-    for (i=0; i<g->rack_count; ++i)
-        if (!selected[i]) remaining[count++]=g->rack[i];
-
-    for (i=0; i<g->exposure_count[GAME_VIEWER(g)]; ++i) {
-        const Exposure *source=&g->exposures[GAME_VIEWER(g)][i];
-        CardExposureGroup *target=&groups[group_count++];
-        if (source->count < 3 || source->count > 6) return 0;
-        target->count=source->count;
-        target->represented_tile=source->represented_tile;
-        for (j=0; j<source->count; ++j) target->tiles[j]=source->tiles[j];
-    }
-    {
-        CardExposureGroup *target=&groups[group_count++];
-        target->count=(u8)group_size;
-        target->represented_tile=g->pending_discard;
-        for (i=0; i<group_size-1; ++i) target->tiles[i]=g->rack[indices[i]];
-        target->tiles[group_size-1]=g->pending_discard;
-    }
-
-    /* One of the unexposed tiles must be discardable while preserving a 13-tile path. */
-    for (discard=0; discard<count; ++discard) {
-        int candidate_count=0;
-        for (i=0; i<count; ++i) if (i!=discard) candidate[candidate_count++]=remaining[i];
-        if (card_analyze_partial_exposed(candidate,candidate_count,groups,group_count,
-                                         matches,8)>0) return 1;
-    }
-    return 0;
-}
-
 static int seat_exposed_tile_count(const GameState *g, int seat) {
     int i,total=0;
     for (i=0; i<g->exposure_count[seat] && i<MAX_EXPOSURES; ++i)
@@ -713,6 +672,115 @@ static int seat_exposure_leaves_card_path(const GameState *g, int seat, Tile cal
     return 0;
 }
 
+/* ----------------------------------------------------- calling discards
+   Rules (NMJL): a discard may be called for a Pung, Kong, Quint or Sextet that
+   is exposed at once, or for the tile that completes Mah Jongg (which may also
+   make a pair or single). Only open (X) hands can call for an exposure, never
+   for a pair; a discarded Joker can't be called. Mah Jongg beats an exposure;
+   otherwise the player next in turn wins. The caller exposes, discards, and
+   play continues to the caller's right. The window closes when the next
+   player draws. A call is accepted when the exposed group (with any earlier
+   exposures) still fits an open line on the card - otherwise the hand would
+   be dead. */
+
+/* Card lines (best first) that `seat` could still make after exposing the
+   called tile with rack tiles `indices` as a group of `size`. */
+static int seat_call_fits(const GameState *g, int seat, Tile called, int size,
+                          const u8 *indices, CardFit *fits, int capacity) {
+    CardExposureGroup groups[MAX_EXPOSURES + 1];
+    Tile remaining[RACK_SIZE];
+    u8 used[RACK_SIZE] = {0};
+    const Tile *rack = hand((GameState *)g, seat);
+    int count = *hand_count((GameState *)g, seat), n = 0, i, j, kept = 0;
+    if (size < 3 || size > 6 || g->exposure_count[seat] >= MAX_EXPOSURES) return 0;
+    for (i = 0; i < g->exposure_count[seat]; ++i) {
+        const Exposure *e = &g->exposures[seat][i];
+        groups[n].count = e->count; groups[n].represented_tile = e->represented_tile;
+        for (j = 0; j < e->count; ++j) groups[n].tiles[j] = e->tiles[j];
+        ++n;
+    }
+    groups[n].count = (u8)size; groups[n].represented_tile = called;
+    for (i = 0; i < size - 1; ++i) {
+        if (indices[i] >= count || used[indices[i]]) return 0;
+        used[indices[i]] = 1;
+        groups[n].tiles[i] = rack[indices[i]];
+        if (rack[indices[i]].suit != SUIT_JOKER && !same_face(rack[indices[i]], called)) return 0;
+    }
+    groups[n].tiles[size - 1] = called;
+    ++n;
+    for (i = 0; i < count; ++i) if (!used[i]) remaining[kept++] = rack[i];
+    return card_lines_for_exposures(remaining, kept, groups, n, fits, capacity);
+}
+
+/* The tiles a call would use: matching tiles first, then Jokers. */
+static int call_tiles(const GameState *g, int seat, Tile called, int size, u8 indices[5]) {
+    const Tile *rack = hand((GameState *)g, seat);
+    int count = *hand_count((GameState *)g, seat), i, k = 0;
+    for (i = 0; i < count && k < size - 1; ++i)
+        if (rack[i].suit != SUIT_JOKER && same_face(rack[i], called)) indices[k++] = (u8)i;
+    for (i = 0; i < count && k < size - 1; ++i)
+        if (rack[i].suit == SUIT_JOKER) indices[k++] = (u8)i;
+    return k == size - 1;
+}
+
+/* Can a person call this tile for an exposure? Picks the group size whose
+   best card line uses the most of their tiles. *strong = they hold a pair or
+   more of it (a Joker-only call is offered briefly). */
+static int human_call_option(const GameState *g, int seat, Tile called, int *size_out,
+                             u8 indices[5], int *strong, int *best_score) {
+    const Tile *rack = hand((GameState *)g, seat);
+    int count = *hand_count((GameState *)g, seat), i, naturals = 0, jokers = 0, size, found = 0;
+    *best_score = -1;
+    if (called.suit == SUIT_JOKER || g->exposure_count[seat] >= MAX_EXPOSURES ||
+        count + seat_exposed_tile_count(g, seat) != RACK_SIZE - 1) return 0;
+    for (i = 0; i < count; ++i) {
+        if (rack[i].suit == SUIT_JOKER) ++jokers;
+        else if (same_face(rack[i], called)) ++naturals;
+    }
+    if (naturals < 1 || naturals + jokers < 2) return 0;
+    if (g->no_joker_calls && naturals < 2) return 0;
+    for (size = 3; size <= 6; ++size) {
+        CardFit fits[1];
+        u8 trial[5];
+        if (naturals + jokers < size - 1 || count - (size - 1) < 1) continue;
+        if (!call_tiles(g, seat, called, size, trial)) continue;
+        /* Prefer a group of real tiles (a Joker in an exposure can be taken),
+           then the group whose best card line uses most of the hand. */
+        if (seat_call_fits(g, seat, called, size, trial, fits, 1) > 0) {
+            int key = (naturals >= size - 1 ? 100 : 0) + fits[0].score;
+            if (key > *best_score) {
+                *best_score = key;
+                *size_out = size;
+                memcpy(indices, trial, 5);
+                found = 1;
+            }
+        }
+    }
+    *strong = naturals >= 2;
+    return found;
+}
+
+/* "Fits 5a 19b *46b" (starred lines marked) for the offered call. */
+static void describe_fits(GameState *g, int seat, Tile called, int size) {
+    CardFit fits[6];
+    u8 indices[5];
+    int n, i, len;
+    g->claim_fits[0] = '\0';
+    if (!call_tiles(g, seat, called, size, indices)) return;
+    n = seat_call_fits(g, seat, called, size, indices, fits, 6);
+    if (n <= 0) { snprintf(g->claim_fits, sizeof g->claim_fits, "Fits no open card line"); return; }
+    len = snprintf(g->claim_fits, sizeof g->claim_fits, "Fits");
+    for (i = 0; i < n && i < 4 && len < (int)sizeof g->claim_fits - 6; ++i) {
+        int line = card_line_find(fits[i].row_index, fits[i].alternative);
+        const CardLine *l = card_line_get(line);
+        if (!l) continue;
+        len += snprintf(g->claim_fits + len, sizeof g->claim_fits - (size_t)len, " %s%s",
+                        game_is_starred(g, seat, line) ? "*" : "", l->label);
+    }
+    if (n > 4 && len < (int)sizeof g->claim_fits - 4)
+        snprintf(g->claim_fits + len, sizeof g->claim_fits - (size_t)len, " ...");
+}
+
 static int find_ai_exposure_claim(const GameState *g, int seat, Tile called,
                                   int *group_size_out, u8 indices_out[5]) {
     Tile *rack;
@@ -738,6 +806,20 @@ static int find_ai_exposure_claim(const GameState *g, int seat, Tile called,
             for (i=0;i<natural_used;i++) indices_out[k++]=natural[i];
             for (i=0;i<joker_used;i++) indices_out[k++]=jokers[i];
             if (seat_exposure_leaves_card_path(g,seat,called,size,indices_out)) {
+                *group_size_out=size;
+                return 1;
+            }
+        }
+    }
+    /* Computers also call when the group fits a card line that already uses
+       nearly all their tiles (AI_CALL_SCORE of the 13 after the call). */
+    if (natural_count >= 2) {
+        for (size=3;size<=4 && size-1<=natural_count;size++) {
+            CardFit fits[1];
+            int k;
+            for (k=0;k<size-1;k++) indices_out[k]=natural[k];
+            if (seat_call_fits(g,seat,called,size,indices_out,fits,1)>0 &&
+                fits[0].score + size >= AI_CALL_SCORE) {
                 *group_size_out=size;
                 return 1;
             }
@@ -807,8 +889,9 @@ static int commit_ai_exposure(GameState *g, int seat, Tile called,
     Tile *rack=hand(g,seat);
     int *count=hand_count(g,seat),i,j;
     u8 sorted[5];
-    if (g->exposure_count[seat]>=MAX_EXPOSURES || !seat_exposure_leaves_card_path(
-        g,seat,called,group_size,indices)) return 0;
+    CardFit fits[1];
+    if (g->exposure_count[seat]>=MAX_EXPOSURES ||
+        seat_call_fits(g,seat,called,group_size,indices,fits,1)<=0) return 0;
     e=&g->exposures[seat][g->exposure_count[seat]++];
     e->count=(u8)group_size; e->represented_tile=called;
     e->source_seat=g->pending_discard_owner;
@@ -830,7 +913,13 @@ static int commit_ai_exposure(GameState *g, int seat, Tile called,
     ai_discard_after_exposure(g,seat); /* The call requires an immediate safe discard. */
     g->current_player=(u8)seat;
     set_ai_queue_after_seat(g,seat);
-    set_status(g,"An opponent called a discard");
+    {
+        char text[64], name[4];
+        tile_label(called, name);
+        snprintf(text, sizeof text, "%s called %s for a %s", seat_word[seat], name,
+                 group_size == 3 ? "Pung" : group_size == 4 ? "Kong" : group_size == 5 ? "Quint" : "Sextet");
+        set_status(g, text);
+    }
     return 1;
 }
 
@@ -839,6 +928,8 @@ static int commit_ai_exposure(GameState *g, int seat, Tile called,
    priority. The scan is resumable: when a person is offered the tile and lets
    it go, scanning continues with the next seat (claim_stage / claim_k). */
 static int offer_claim(GameState *g, Tile tile, int owner_seat, int claimant_seat, int allow_mahjongg);
+static int open_call_window(GameState *g);
+static void continue_after_claims(GameState *g);
 static void scan_claims(GameState *g) {
     int guard=0;
     while (guard++<PLAYER_COUNT*2) {
@@ -852,6 +943,7 @@ static void scan_claims(GameState *g) {
             for (k=g->claim_k;k<3;k++) {
                 CardMatchResult matches[8];
                 seat=(owner+1+k)%PLAYER_COUNT;
+                if (IS_HUMAN(g,seat) && multi(g) && !(g->callers & (1u << seat))) continue;
                 if (analyze_seat_hand(g,seat,&called,1,matches,8)<=0) continue;
                 if (IS_HUMAN(g,seat)) {
                     g->claim_k=(u8)k;
@@ -874,15 +966,24 @@ static void scan_claims(GameState *g) {
             seat=(owner+1+k)%PLAYER_COUNT;
             if (IS_HUMAN(g,seat)) {
                 if (g->claim_declined & (1u << seat)) continue;   /* let it go already */
+                if (multi(g) && !(g->callers & (1u << seat))) continue;  /* didn't call */
                 g->claim_k=(u8)k;
                 if (offer_claim(g,called,owner,seat,0)) return;
+                if (multi(g)) {                                    /* called, but can't */
+                    char text[64], name[4];
+                    tile_label(called, name);
+                    snprintf(text, sizeof text, "P%d %s can't call that %s", g->player_number[seat], seat_word[seat], name);
+                    set_status(g, text);
+                }
             } else if (find_ai_exposure_claim(g,seat,called,&group_size,indices)) {
                 g->pending_discard=called;
                 g->pending_discard_owner=(u8)owner;
                 g->current_player=(u8)owner;
                 if (!commit_ai_exposure(g,seat,called,group_size,indices)) return;
-                /* The caller discarded at once: scan claims on that tile. */
+                /* The caller discarded at once: claims on that tile (in pass
+                   and play the call window opens again for it). */
                 g->claim_owner=(u8)seat; g->claim_stage=0; g->claim_k=0; g->claim_declined=0;
+                if (open_call_window(g)) return;
                 restart=1;
                 break;
             }
@@ -893,7 +994,43 @@ static void scan_claims(GameState *g) {
 static void resolve_discard_claims(GameState *g, int owner_seat) {
     if (!g || g->discard_count<=0) return;
     g->claim_owner=(u8)owner_seat; g->claim_stage=0; g->claim_k=0; g->claim_declined=0;
+    if (open_call_window(g)) return;
     scan_claims(g);
+}
+
+/* Pass and play: a short window after each discard in which any person
+   (except the one who discarded it) taps to call it, like calling out at the
+   table. Nobody's tiles are shown. Claims are settled when it closes. */
+static int open_call_window(GameState *g) {
+    int seat;
+    if (!multi(g) || g->discard_count <= 0 || g->discards[g->discard_count-1].suit == SUIT_JOKER) return 0;
+    for (seat = 0; seat < PLAYER_COUNT; ++seat)
+        if (IS_HUMAN(g, seat) && seat != g->claim_owner) break;
+    if (seat == PLAYER_COUNT) return 0;
+    g->call_window = GAME_CALL_WINDOW_FRAMES;
+    g->callers = 0;
+    return 1;
+}
+static void close_call_window(GameState *g) {
+    g->call_window = 0;
+    scan_claims(g);
+    continue_after_claims(g);
+}
+void game_call(GameState *g, int seat) {
+    if (!g || !g->call_window || seat < 0 || seat >= PLAYER_COUNT || !IS_HUMAN(g, seat) ||
+        seat == g->claim_owner) return;
+    g->callers |= (u8)(1u << seat);
+    if (g->call_window > GAME_CALL_AFTER_TAP) g->call_window = GAME_CALL_AFTER_TAP;
+}
+void game_call_window_done(GameState *g) {
+    if (g && g->call_window) close_call_window(g);
+}
+void game_tick(GameState *g) {
+    if (!g) return;
+    if (g->call_window && --g->call_window == 0) close_call_window(g);
+    if (g->phase == PHASE_CLAIM_WINDOW && g->claim_timer && !g->handoff &&
+        g->view_mode == VIEW_RACK && --g->claim_timer == 0)
+        game_close_claim_window(g);
 }
 
 static int finish_mahjongg(GameState *g, const Tile *extra, int extra_count) {
@@ -960,14 +1097,21 @@ int game_claim_has_option(const GameState *g, Tile called, int group_size) {
         if (g->rack[i].suit == SUIT_JOKER) ++jokers;
         else if (same_face(g->rack[i],called)) ++matching;
     }
-    return (matching + jokers >= group_size - 1) && (g->rack_count >= group_size - 1);
+    if (!((matching + jokers >= group_size - 1) && (g->rack_count >= group_size - 1) && matching >= 1))
+        return 0;
+    {
+        CardFit fits[1];
+        u8 indices[5];
+        if (!call_tiles(g, GAME_VIEWER(g), called, group_size, indices)) return 0;
+        return seat_call_fits(g, GAME_VIEWER(g), called, group_size, indices, fits, 1) > 0;
+    }
 }
 
 /* Offer the latest discard to a person (claimant_seat), if the card allows
    them a call or it completes their hand. The DS is handed to them first in
    pass and play. allow_mahjongg = 0 offers exposures only. */
 static int offer_claim(GameState *g, Tile tile, int owner_seat, int claimant_seat, int allow_mahjongg) {
-    int possible=0, mahjongg_possible=0, selected_size=3;
+    int possible=0, mahjongg_possible=0, selected_size=3, strong=0;
     u8 claim_indices[5];
     CardMatchResult matches[8];
     if (!g || owner_seat < 0 || owner_seat >= PLAYER_COUNT ||
@@ -977,8 +1121,11 @@ static int offer_claim(GameState *g, Tile tile, int owner_seat, int claimant_sea
         (g->phase != PHASE_AI_TURN && g->phase != PHASE_PLAYER_DRAW) ||
         g->discard_count <= 0 ||
         !same_face(g->discards[g->discard_count-1],tile)) return 0;
-    if (find_ai_exposure_claim(g,claimant_seat,tile,&selected_size,claim_indices))
-        possible=1;
+    {
+        int best_score;
+        if (human_call_option(g,claimant_seat,tile,&selected_size,claim_indices,&strong,&best_score))
+            possible=1;
+    }
     if (allow_mahjongg && analyze_seat_hand(g,claimant_seat,&tile,1,matches,8) > 0) {
         mahjongg_possible = 1;
         possible = 1;
@@ -994,10 +1141,17 @@ static int offer_claim(GameState *g, Tile tile, int owner_seat, int claimant_sea
     g->claim_selected_count = 0;
     memset(g->claim_selected,0,sizeof(g->claim_selected));
     g->phase = PHASE_CLAIM_WINDOW;
-    if (mahjongg_possible)
+    /* A call with only one matching tile (plus Jokers) passes by itself after
+       a few seconds unless taken - like a real table, where the next player
+       goes on. A pair, a Mah Jongg tile, or a pass-and-play call waits. */
+    g->claim_timer = (u8)((mahjongg_possible || strong || multi(g)) ? 0 : GAME_JOKER_CALL_FRAMES);
+    if (mahjongg_possible) {
+        g->claim_fits[0] = '\0';
         set_player_status(g, "That tile completes your hand!");
-    else
-        set_player_status(g, "You can call that discard");
+    } else {
+        describe_fits(g, claimant_seat, tile, selected_size);
+        set_player_status(g, g->claim_fits);
+    }
     return 1;
 }
 int game_offer_discard_claim(GameState *g, Tile tile, int owner_seat, int claimant_seat) {
@@ -1020,8 +1174,14 @@ int game_claim_discard(GameState *g, int group_size, const u8 *indices) {
         !same_face(g->discards[g->discard_count-1],g->pending_discard) ||
         g->exposure_count[GAME_VIEWER(g)] >= MAX_EXPOSURES ||
         !game_can_claim_exposure(g->rack, g->rack_count, g->pending_discard,
-                                 group_size, indices) ||
-        !exposure_leaves_card_path(g,group_size,indices)) return 0;
+                                 group_size, indices)) return 0;
+    {
+        CardFit fits[1];
+        if (seat_call_fits(g, GAME_VIEWER(g), g->pending_discard, group_size, indices, fits, 1) <= 0) {
+            set_player_status(g, "That group fits no open card line");
+            return 0;
+        }
+    }
     e = &g->exposures[GAME_VIEWER(g)][g->exposure_count[GAME_VIEWER(g)]++];
     e->count = (u8)group_size;
     e->represented_tile = g->pending_discard;
@@ -1047,6 +1207,7 @@ int game_claim_discard(GameState *g, int group_size, const u8 *indices) {
     g->claim_window_open = 0;
     g->claim_is_mahjongg = 0;
     g->claim_selected_count = 0;
+    g->claim_timer = 0;
     g->self_draw_win_ready = 0;
     g->phase = PHASE_PLAYER_DISCARD;
     g->current_player = GAME_VIEWER(g);
@@ -1064,7 +1225,10 @@ void game_claim_adjust_group(GameState *g, int delta) {
     if (n > 6) n = 6;
     g->claim_group_size = (u8)n;
     g->claim_selected_count = 0;
+    g->claim_timer = 0;                      /* the player is choosing: stop the clock */
     memset(g->claim_selected,0,sizeof(g->claim_selected));
+    describe_fits(g, GAME_VIEWER(g), g->pending_discard, n);
+    set_player_status(g, g->claim_fits);
 }
 
 void game_claim_toggle_tile(GameState *g, int index) {
@@ -1082,13 +1246,27 @@ void game_claim_toggle_tile(GameState *g, int index) {
         }
     }
     max = g->claim_group_size - 1;
+    g->claim_timer = 0;
     if (g->claim_selected_count < max)
         g->claim_selected[g->claim_selected_count++] = (u8)index;
 }
 
+/* Y: call. Tiles the player didn't choose are filled in (matching tiles
+   first, then Jokers). */
 int game_claim_confirm(GameState *g) {
+    int i;
     if (!g || g->phase != PHASE_CLAIM_WINDOW) return 0;
     if (g->claim_is_mahjongg) return game_claim_mahjongg(g);
+    for (i = 0; i < 2 && g->claim_selected_count < g->claim_group_size - 1; ++i) {
+        int k;
+        for (k = 0; k < g->rack_count && g->claim_selected_count < g->claim_group_size - 1; ++k) {
+            int taken = 0, j;
+            Tile t = g->rack[k];
+            if (i == 0 ? (t.suit == SUIT_JOKER || !same_face(t, g->pending_discard)) : t.suit != SUIT_JOKER) continue;
+            for (j = 0; j < g->claim_selected_count; ++j) if (g->claim_selected[j] == k) taken = 1;
+            if (!taken) g->claim_selected[g->claim_selected_count++] = (u8)k;
+        }
+    }
     if (g->claim_selected_count != g->claim_group_size - 1) return 0;
     return game_claim_discard(g,g->claim_group_size,g->claim_selected);
 }
@@ -1214,6 +1392,7 @@ void game_close_claim_window(GameState *g) {
     g->claim_window_open = 0;
     g->claim_is_mahjongg = 0;
     g->claim_selected_count = 0;
+    g->claim_timer = 0;
     if (g->phase == PHASE_CLAIM_WINDOW) {
         g->phase = PHASE_AI_TURN;               /* placeholder while scanning on */
         g->claim_declined |= (u8)(1u << GAME_VIEWER(g));
@@ -1235,7 +1414,21 @@ void game_sort_rack(GameState *g){
 }
 /* The card opens where it was last left (the line list keeps its place). */
 void game_open_typed_card(GameState *g){g->return_view_mode=VIEW_RACK;g->view_mode=VIEW_TYPED_CARD;g->typed_card_detail=0;if(g->typed_card_index>=card_line_count())g->typed_card_index=0;set_status(g,"2026 card");}
-void game_typed_card_move(GameState *g,int d){int n=(int)g->typed_card_index+d;if(n<0)n=0;if(n>=card_line_count())n=card_line_count()-1;g->typed_card_index=(u8)n;}
+/* Up/Down: the next line within the current section of the card. */
+void game_typed_card_move(GameState *g,int d){
+    const CardLine *line=card_line_get(g->typed_card_index);
+    int cat=line?line->category:0, first=card_category_first_line(cat), n=(int)g->typed_card_index+d;
+    int last=first+card_category_line_count(cat)-1;
+    if(n<first)n=first;
+    if(n>last)n=last;
+    g->typed_card_index=(u8)n;
+}
+/* L/R: the first line of the previous / next section (wraps around). */
+void game_typed_card_category(GameState *g,int d){
+    const CardLine *line=card_line_get(g->typed_card_index);
+    int count=card_category_count(), cat=((line?line->category:0)+d%count+count)%count;
+    g->typed_card_index=(u8)card_category_first_line(cat);
+}
 void game_typed_card_toggle_detail(GameState *g){g->typed_card_detail=!g->typed_card_detail;}
 void game_close_overlay(GameState *g){g->view_mode=g->return_view_mode;if(g->view_mode==VIEW_ANALYSIS)g->view_mode=VIEW_RACK;g->return_view_mode=VIEW_RACK;set_status(g,"Returned to previous screen");}
 void game_open_analysis(GameState *g){g->return_view_mode=VIEW_RACK;g->view_mode=VIEW_ANALYSIS;set_status(g,"2026 card hand analysis");}

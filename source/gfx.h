@@ -25,7 +25,7 @@ typedef enum { GFX_TOP = 0, GFX_BOTTOM = 1 } GfxScreen;
 #define GFX_BIG_W   4
 #define GFX_BIG_H   6
 
-#define GFX_THEME_COUNT TILEART_THEME_COUNT   /* 0 = Midnight Brass (default); last = Sakura Sunset (deluxe) */
+#define GFX_THEME_COUNT TILEART_THEME_COUNT   /* 0 = Midnight Brass (default); the deluxe themes are last */
 
 void gfx_init(int theme);
 /* Switch every colour and the felt pattern on both screens (tools/themes.py). */
@@ -33,13 +33,17 @@ void gfx_set_theme(int theme);
 int gfx_theme(void);
 const char *gfx_theme_name(int theme);
 /* Top-screen back layer while a painted (deluxe) theme is on: the scene with
-   text panels for the table, without them for the title, dimmed for the card. */
+   the table's text panels, with the title screen's panels, without panels,
+   or without panels and dimmed (behind the card and the setup screens). */
 #define GFX_SCENE_GAME  0
 #define GFX_SCENE_PLAIN 1
 #define GFX_SCENE_DIM   2
+#define GFX_SCENE_TITLE 3
 void gfx_scene_view(int view);
 u16 gfx_dim_colour(u16 c);   /* the dimmed scene colour (3/8 brightness) */
 int gfx_theme_is_deluxe(void);
+/* 0 for a felt theme, else 1 + the theme's painted scene (and its song). */
+int gfx_theme_scene(int theme);
 /* Player icon 0-13 (2 x 3 cells, 16 x 24 px) on either screen. */
 void gfx_icon(GfxScreen screen, int col, int row, int icon);
 /* One small 8x8 icon cell on the top screen (TILEART_MISC_*). */
@@ -72,6 +76,7 @@ void gfx_ledge(int row, int col0, int col1, int arrow_col);
    number of valid tile cells on that screen. */
 const u16 *gfx_debug_map(GfxScreen screen);
 const u16 *gfx_debug_back_map(GfxScreen screen);   /* the back layer (felt or scene) */
+const u16 *gfx_debug_back_cells(GfxScreen screen); /* the back layer's cells in video memory */
 int gfx_debug_cell_count(GfxScreen screen);
 
 #endif

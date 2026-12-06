@@ -52,26 +52,27 @@ If it's missing, add it by hand:
 4. Wait 3–5 minutes. A yellow circle means running, a green check means
    success and a red X means it failed (see Part D).
 5. Click the finished run. Scroll down to **Artifacts** and click
-   **MahjDS-ROM**. Your browser downloads a zip containing `MahjDS.nds`
+   **MahjDS-v29-ROM** (the version changes each release; it comes from the
+   `VERSION` file). Your browser downloads a zip containing `MahjDS-v29.nds`
    (DS-only: use this one in DraStic, RetroArch and on a DS / DS Lite),
-   `MahjDS-DSi.nds` (for DSi / 3DS) and `FIRST_ROM_TEST.md`.
+   `MahjDS-v29-DSi.nds` (for DSi / 3DS) and `FIRST_ROM_TEST.md`.
 
 ## Part C — Play it in DraStic (Android)
 
-1. Unzip the download and copy `MahjDS.nds` to your phone: by USB cable,
+1. Unzip the download and copy `MahjDS-v29.nds` (or newer) to your phone: by USB cable,
    Google Drive, or emailing it to yourself. Any folder works; a folder
    named `DS ROMs` keeps things tidy.
 2. Open DraStic, choose **Load new game**, browse to that folder and pick
-   `MahjDS.nds`.
+   `MahjDS-v29.nds`.
 3. Work through `FIRST_ROM_TEST.md` and tell me what you see.
 
-In RetroArch, load `MahjDS.nds` with the melonDS DS core; it starts in DS
+In RetroArch, load `MahjDS-v29.nds` with the melonDS DS core; it starts in DS
 mode, so no DSi files are needed. On a computer, standalone melonDS (version
 1.0 or newer) works well. If you ever see two
 white screens there, open Config > Emu settings > CPU and turn off the JIT
 recompiler.
 
-For a real DS / DS Lite later: copy `MahjDS.nds` to a flashcart's SD card
+For a real DS / DS Lite later: copy `MahjDS-v29.nds` to a flashcart's SD card
 (R4-style cards), or on a DSi / 3DS use TWiLight Menu++.
 
 ## Part D — If the build fails (red X)
@@ -148,18 +149,21 @@ jobs:
           test -s MahjDS-ds.nds
       - name: Check the ROM headers (DS-only vs DSi-enhanced)
         run: python3 tests/check_rom_header.py MahjDS-ds.nds MahjDS.nds
+      - name: Read the version (VERSION file)
+        run: echo "MAHJDS_VERSION=$(tr -d ' \r\n' < VERSION)" >> "$GITHUB_ENV"
       - name: Gather the files to download
         run: |
           mkdir -p MahjDS-download
           # Main ROM: DS-only (DraStic, RetroArch, DS / DS Lite flashcarts)
-          cp MahjDS-ds.nds MahjDS-download/MahjDS.nds
+          cp MahjDS-ds.nds "MahjDS-download/MahjDS-$MAHJDS_VERSION.nds"
           # DSi / 3DS (DSi-enhanced hybrid)
-          cp MahjDS.nds MahjDS-download/MahjDS-DSi.nds
+          cp MahjDS.nds "MahjDS-download/MahjDS-$MAHJDS_VERSION-DSi.nds"
           cp FIRST_ROM_TEST.md MahjDS-download/
+          ls -l MahjDS-download
       - name: Upload the ROM (appears under "Artifacts" on the run page)
         uses: actions/upload-artifact@v6
         with:
-          name: MahjDS-ROM
+          name: MahjDS-${{ env.MAHJDS_VERSION }}-ROM
           path: MahjDS-download/
           if-no-files-found: error
           retention-days: 30

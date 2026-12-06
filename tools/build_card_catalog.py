@@ -111,7 +111,7 @@ def option_rule(rule, option):
         rule = rule.replace("matching or opposite", modes.pop())
     return rule
 
-rows, lines = [], []
+rows, lines, categories, line_category = [], [], [], []
 for number, hand in enumerate(DATA["hands"], 1):
     alt = hand.get("alternatives", [])
     status = hand.get("transcription_status", "transcribed")
@@ -138,7 +138,12 @@ for number, hand in enumerate(DATA["hands"], 1):
         rule = hand.get("printed_rule", "")
         if len(printed) > 1:
             rule = option_rule(rule, opt)
-        lines.append("    {%s, %d, %s, %s, %s}," % (cstr(label), number - 1, cstr(notation), cstr(cols), cstr(rule)))
+        alt_index = (opt["alternative"] if len(printed) > 1 else 255)
+        if not categories or categories[-1] != hand["category"]:
+            categories.append(hand["category"])
+        line_category.append(len(categories) - 1)
+        lines.append("    {%s, %d, %d, %d, %s, %s, %s}," % (cstr(label), number - 1, alt_index, line_category[-1],
+                                                      cstr(notation), cstr(cols), cstr(rule)))
 
 FUNCS = """const CardCatalogEntry *card_catalog_get(int index) {
     if (index < 0 || index >= CARD_CATALOG_COUNT) return 0;
@@ -153,16 +158,37 @@ const CardLine *card_line_get(int index) {
 }
 
 int card_line_count(void) { return CARD_LINE_COUNT; }
+
+int card_category_count(void) { return CARD_CATEGORY_COUNT; }
+const char *card_category_name(int k) { return (k >= 0 && k < CARD_CATEGORY_COUNT) ? g_categories[k] : ""; }
+int card_category_first_line(int k) { return (k >= 0 && k < CARD_CATEGORY_COUNT) ? g_category_first[k] : 0; }
+int card_category_line_count(int k) { return (k >= 0 && k < CARD_CATEGORY_COUNT) ? g_category_lines[k] : 0; }
+
+/* The printed line for one card pattern (row, alternative); -1 if none. */
+int card_line_find(int row, int alternative) {
+    int i;
+    for (i = 0; i < CARD_LINE_COUNT; ++i)
+        if (g_card_lines[i].row == row &&
+            (g_card_lines[i].alternative == 255 || g_card_lines[i].alternative == alternative)) return i;
+    return -1;
+}
 """
 source = '#include "card_catalog.h"\n#include <stddef.h>\n\n'
 source += "static const CardCatalogEntry g_card_entries[CARD_CATALOG_COUNT] = {\n"
 source += "\n".join(rows) + "\n};\n\n"
 source += "/* The card as printed, one entry per line: rows joined by -or- are two\n   lines (5a, 5b), each with its own colours and suit count. */\n"
 source += "static const CardLine g_card_lines[CARD_LINE_COUNT] = {\n" + "\n".join(lines) + "\n};\n\n"
+cat_first = [line_category.index(k) for k in range(len(categories))]
+cat_count = [line_category.count(k) for k in range(len(categories))]
+source += "/* The card's sections (2026, 2468, ...), in card order. */\n"
+source += "static const char *const g_categories[CARD_CATEGORY_COUNT] = {" + ", ".join(cstr(c) for c in categories) + "};\n"
+source += "static const unsigned char g_category_first[CARD_CATEGORY_COUNT] = {" + ", ".join(map(str, cat_first)) + "};\n"
+source += "static const unsigned char g_category_lines[CARD_CATEGORY_COUNT] = {" + ", ".join(map(str, cat_count)) + "};\n\n"
 source += FUNCS
 (ROOT / "source/card_catalog.c").write_text(source, encoding="utf-8")
 header = (ROOT / "source/card_catalog.h").read_text(encoding="utf-8")
 header = re.sub(r"#define CARD_LINE_COUNT \d+\n", "", header)
-header = header.replace("#define CARD_CATALOG_COUNT 55\n", f"#define CARD_CATALOG_COUNT 55\n#define CARD_LINE_COUNT {len(lines)}\n")
+header = re.sub(r"#define CARD_CATEGORY_COUNT \d+\n", "", header)
+header = header.replace("#define CARD_CATALOG_COUNT 55\n", f"#define CARD_CATALOG_COUNT 55\n#define CARD_LINE_COUNT {len(lines)}\n#define CARD_CATEGORY_COUNT {len(categories)}\n")
 (ROOT / "source/card_catalog.h").write_text(header, encoding="utf-8")
 print(f"Generated {len(rows)} card catalog entries and {len(lines)} printed lines.")

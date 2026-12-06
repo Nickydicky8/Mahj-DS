@@ -33,6 +33,19 @@ int card_analyze_exact_exposed(const Tile *rack, int rack_count,
 int card_analyze_partial_exposed(const Tile *rack, int rack_count,
                                  const CardExposureGroup *exposures, int exposure_count,
                                  CardMatchResult *out, int capacity);
+/* Calling a discard: card lines that can still be made with these exposed
+   groups (open X hands only - a concealed C hand can't call except for Mah
+   Jongg), whatever else the rack holds. `score` is how many of the rack
+   tiles (Jokers where the line allows them) the line could use. Results are
+   one per printed row option, best score first. */
+typedef struct {
+    unsigned char row_index;
+    unsigned char alternative;
+    unsigned char score;
+} CardFit;
+int card_lines_for_exposures(const Tile *rack, int rack_count,
+                             const CardExposureGroup *exposures, int exposure_count,
+                             CardFit *out, int capacity);
 int card_analyzer_supported_pattern_count(void);
 int card_analyzer_supported_row_count(void);
 int card_analyzer_pattern_option_sample_count(void);

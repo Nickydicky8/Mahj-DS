@@ -105,6 +105,15 @@ int input_update(GameState *game) {
     held = keysHeld();
     down |= handle_touch(game, down, held);
 
+    /* Pass and play call window: people tap their names to call. */
+    if (game->call_window) {
+        int seat;
+        for (seat = 0; seat < PLAYER_COUNT; ++seat)
+            if (down & GAME_CALL_KEY(seat)) game_call(game, seat);
+        if (down & KEY_B) game_call_window_done(game);
+        return INPUT_PLAY;
+    }
+
     /* Pass and play: the next person takes the DS and presses A. */
     if (game->handoff) {
         if (down & (KEY_A | KEY_START)) game_handoff_done(game);
@@ -135,8 +144,8 @@ int input_update(GameState *game) {
         if (down & KEY_SELECT) game_toggle_star(game, game->typed_card_index);
         if (down & KEY_UP) game_typed_card_move(game, -1);
         if (down & KEY_DOWN) game_typed_card_move(game, 1);
-        if (down & (KEY_LEFT | KEY_L)) game_typed_card_move(game, -CARD_PAGE_SIZE);
-        if (down & (KEY_RIGHT | KEY_R)) game_typed_card_move(game, CARD_PAGE_SIZE);
+        if (down & (KEY_LEFT | KEY_L)) game_typed_card_category(game, -1);
+        if (down & (KEY_RIGHT | KEY_R)) game_typed_card_category(game, 1);
         return INPUT_PLAY;
     }
 

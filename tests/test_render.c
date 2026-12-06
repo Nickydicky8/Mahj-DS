@@ -11,6 +11,7 @@
 #include "tile_art.h"
 #include "title.h"
 #include "input.h"
+#include "music.h"
 
 void stub_check_layers(const char *what);
 void stub_force_input(u32 keys, int x, int y);
@@ -77,6 +78,13 @@ static void test_themes(void) {
 }
 
 /* The menu: keys, touch, live theme preview, Shuffle and the blind-pass switch. */
+static int bottom_row_has(int row, const char *text) {
+    char line[SCR_COLS + 1];
+    memcpy(line, render_debug_screen(1)->cell[row], SCR_COLS);
+    line[SCR_COLS] = 0;
+    return strstr(line, text) != NULL;
+}
+
 static void test_menu(void) {
     TitleMenu m;
     int c, item, blind, frame, seen[GFX_THEME_COUNT] = {0};
@@ -89,6 +97,7 @@ static void test_menu(void) {
             for (blind = 0; blind < 2; ++blind)
                 for (frame = 0; frame < 60; frame += 30) {
                     m.theme_choice = c; m.item = item; m.blind_pass = blind; m.frame = (unsigned)frame;
+                    m.music = !blind;
                     gfx_set_theme(c % GFX_THEME_COUNT);
                     snprintf(what, sizeof what, "menu theme %d item %d", c, item);
                     draw_menu(&m, what);
@@ -105,6 +114,27 @@ static void test_menu(void) {
     stub_force_input(KEY_TOUCH, 200, TITLE_ROW_THEME * 8 + 10);   /* right half: next */
     assert(!title_update(&m) && m.item == TITLE_ITEM_THEME && m.theme_choice == 0);
     stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
+    stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
+    assert(m.item == TITLE_ITEM_CALLS && m.joker_calls == 1);
+    stub_force_input(KEY_A, 0, 0); title_update(&m);
+    assert(m.joker_calls == 0);
+    stub_force_input(KEY_TOUCH, 100, TITLE_ROW_CALLS * 8 + 2); title_update(&m);
+    assert(m.joker_calls == 1);
+    /* Music: on by default; A, L/R and a tap switch it; the song follows the theme. */
+    stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
+    assert(m.item == TITLE_ITEM_MUSIC && m.music == 1);
+    stub_force_input(KEY_A, 0, 0); title_update(&m);     assert(m.music == 0);
+    draw_menu(&m, "music off");
+    stub_force_input(KEY_RIGHT, 0, 0); title_update(&m); assert(m.music == 1);
+    stub_force_input(KEY_TOUCH, 100, TITLE_ROW_MUSIC * 8 + 2); title_update(&m); assert(m.music == 0);
+    stub_force_input(KEY_TOUCH, 100, TITLE_ROW_MUSIC * 8 + 2); title_update(&m); assert(m.music == 1);
+    for (c = 0; c <= TITLE_SHUFFLE; ++c) {
+        m.theme_choice = c;
+        assert(title_song(&m) == (c == TITLE_SHUFFLE ? MUSIC_SONG_PARLOR : gfx_theme_scene(c)));
+        draw_menu(&m, "music row");
+        assert(bottom_row_has(TITLE_ROW_MUSIC, "Music: ON") && bottom_row_has(TITLE_ROW_MUSIC, music_song_name(title_song(&m))));
+    }
+    m.theme_choice = TITLE_SHUFFLE;
     stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
     assert(m.item == TITLE_ITEM_START);
     /* START GAME -> how many players -> each person picks an icon. */
@@ -143,46 +173,88 @@ static void test_menu(void) {
     for (c = 1; c < GFX_THEME_COUNT; ++c) assert(seen[c]);
     gfx_set_theme(0);
     puts("PASS: title screen and menu fit the screens in every theme; keys and touch choose,"
-         " change themes live, Shuffle varies, blind pass toggles (off by default).");
+         " change themes live, Shuffle varies, blind pass toggles (off by default), Music toggles (on by default)"
+         " and names the theme's song.");
 }
 
-/* Sakura Sunset: painted scenes on the back layers, dimmed behind the card;
-   every other theme keeps its felt pattern. */
+/* Deluxe themes (Sakura Sunset, Sky Hopper, Meadow Route, Forest Quest):
+   each one's painted scene is loaded into the back layers when it is chosen,
+   with the table, title, plain and dimmed views; other themes keep felt. */
+static void check_scene_cells(int scene) {
+    const TileArtScene *sc = &tileart_scene[scene];
+    int screen, i;
+    for (screen = 0; screen < 2; ++screen) {
+        const u16 *vram = gfx_debug_back_cells((GfxScreen)screen) + TILEART_SCENE_CELL_BASE * 16;
+        const u16 *want = (const u16 *)sc->cells[screen];
+        assert(sc->cell_count[screen] > 0 && sc->cell_count[screen] <= TILEART_SCENE_MAX_CELLS);
+        for (i = 0; i < sc->cell_count[screen] * 16; ++i) assert(vram[i] == want[i]);
+        for (i = 0; i < TILEART_BG_LEAD_CELLS * 16; ++i)      /* felt cells stay put */
+            assert(gfx_debug_back_cells((GfxScreen)screen)[i] == ((const u16 *)tileart_bg_lead)[i]);
+    }
+}
+
 static void test_deluxe(void) {
-    int t, i, deluxe = GFX_THEME_COUNT - 1;
+    static const char *const names[TILEART_SCENE_COUNT] = {"Sakura Sunset", "Sky Hopper", "Meadow Route", "Forest Quest"};
+    int t, i, deluxe_seen = 0, seen[TILEART_SCENE_COUNT] = {0};
     gfx_scene_view(GFX_SCENE_GAME);
     for (t = 0; t < GFX_THEME_COUNT; ++t) {
         const u16 *top, *bottom;
+        int scene = gfx_theme_scene(t) - 1;
         gfx_set_theme(t);
         top = gfx_debug_back_map(GFX_TOP); bottom = gfx_debug_back_map(GFX_BOTTOM);
         assert(top && bottom);
-        for (i = 0; i < 32 * 24; ++i) {
-            if (t == deluxe) {
-                assert(top[i] == tileart_scene_top_game[i] && bottom[i] == tileart_scene_bottom[i]);
-                assert((top[i] & 0x3FF) < TILEART_BG_TOP_CELLS && (bottom[i] & 0x3FF) < TILEART_BG_BOTTOM_CELLS);
-                assert((top[i] >> 12) >= TILEART_SCENE_BANK_FIRST && (top[i] >> 12) < 15);
-            } else {
+        assert(gfx_theme_is_deluxe() == (scene >= 0));
+        if (scene >= 0) {
+            const TileArtScene *sc = &tileart_scene[scene];
+            assert(scene < TILEART_SCENE_COUNT && strcmp(gfx_theme_name(t), names[scene]) == 0);
+            seen[scene] = 1; ++deluxe_seen;
+            check_scene_cells(scene);
+            for (i = 0; i < 32 * 24; ++i) {
+                int v;
+                assert(top[i] == sc->top_map[TILEART_SCENE_MAP_GAME][i] && bottom[i] == sc->bottom_map[i]);
+                for (v = 0; v < 3; ++v) {
+                    int cell = sc->top_map[v][i] & 0x3FF, bank = sc->top_map[v][i] >> 12;
+                    assert(cell >= TILEART_SCENE_CELL_BASE && cell < TILEART_SCENE_CELL_BASE + sc->cell_count[0]);
+                    assert(bank >= TILEART_SCENE_BANK_FIRST && bank < TILEART_SCENE_BANK_FIRST + TILEART_SCENE_BANK_COUNT);
+                }
+                assert((bottom[i] & 0x3FF) >= TILEART_SCENE_CELL_BASE &&
+                       (bottom[i] & 0x3FF) < TILEART_SCENE_CELL_BASE + sc->cell_count[1]);
+                assert((bottom[i] >> 12) >= TILEART_SCENE_BANK_FIRST && (bottom[i] >> 12) < 15);
+            }
+            for (i = 32 * 24; i < 32 * 32; ++i) assert(top[i] == 0 && bottom[i] == 0);
+            gfx_scene_view(GFX_SCENE_TITLE);
+            assert(memcmp(top, sc->top_map[TILEART_SCENE_MAP_TITLE], 32 * 24 * 2) == 0);
+            assert(BG_PALETTE[TILEART_SCENE_BANK_FIRST * 16 + 1] == sc->palette[0][0]);
+            gfx_scene_view(GFX_SCENE_DIM);
+            assert(memcmp(top, sc->top_map[TILEART_SCENE_MAP_PLAIN], 32 * 24 * 2) == 0);
+            for (i = 0; i < TILEART_SCENE_BANK_COUNT * 14; ++i) {
+                assert(BG_PALETTE[(TILEART_SCENE_BANK_FIRST + i / 14) * 16 + 1 + i % 14] == gfx_dim_colour(sc->palette[0][i]));
+                assert(BG_PALETTE_SUB[(TILEART_SCENE_BANK_FIRST + i / 14) * 16 + 1 + i % 14] == sc->palette[1][i]);
+            }
+            gfx_scene_view(GFX_SCENE_GAME);
+            assert(BG_PALETTE[TILEART_SCENE_BANK_FIRST * 16 + 1] == sc->palette[0][0]);
+        } else {
+            for (i = 0; i < 32 * 32; ++i) {
                 assert((top[i] & 0x3FF) == 1 + tileart_theme_felt[t][0] && (top[i] >> 12) == 4);
                 assert((bottom[i] & 0x3FF) == 1 + tileart_theme_felt[t][1] && (bottom[i] >> 12) == 5);
             }
         }
     }
-    assert(gfx_theme_is_deluxe() && strcmp(gfx_theme_name(deluxe), "Sakura Sunset") == 0);
-    gfx_scene_view(GFX_SCENE_DIM);
-    for (i = 0; i < TILEART_SCENE_BANK_COUNT * 14; ++i)
-        assert(BG_PALETTE[(TILEART_SCENE_BANK_FIRST + i / 14) * 16 + 1 + i % 14] ==
-               gfx_dim_colour(tileart_scene_top_palette[i]));
-    assert(gfx_debug_back_map(GFX_TOP)[0] == tileart_scene_top_plain[0]);
+    assert(deluxe_seen == TILEART_SCENE_COUNT);
+    for (i = 0; i < TILEART_SCENE_COUNT; ++i) assert(seen[i]);
+    /* Switching straight from one deluxe theme to another reloads the cells. */
+    for (t = GFX_THEME_COUNT - 1; t >= 0; --t)
+        if (gfx_theme_scene(t)) { gfx_set_theme(t); check_scene_cells(gfx_theme_scene(t) - 1); }
     assert(gfx_dim_colour(0x7FFF) < 0x7FFF && gfx_dim_colour(0) == 0);
-    gfx_scene_view(GFX_SCENE_GAME);
-    assert(BG_PALETTE[TILEART_SCENE_BANK_FIRST * 16 + 1] == tileart_scene_top_palette[0]);
     for (i = 0; i < 14; ++i) {
         assert(BG_PALETTE[1 + i] == tileart_icon_palette[0][i] && BG_PALETTE_SUB[6 * 16 + 1 + i] == tileart_icon_palette[1][i]);
         assert(BG_PALETTE[15 * 16 + 1 + i] == tileart_icon_palette[2][i]);
     }
     gfx_set_theme(0);
-    puts("PASS: Sakura Sunset (deluxe) paints both screens' scenes in banks 7-14, dims the top"
-         " scene for the card; player-icon colours load on both screens; other themes keep their felt.");
+    printf("PASS: %d deluxe themes (Sakura Sunset, Sky Hopper, Meadow Route, Forest Quest) load their own scene"
+           " cells (top %d/%d/%d/%d cells) and maps for the table, title, plain and dimmed views;"
+           " felt themes keep their felt.\n", TILEART_SCENE_COUNT, tileart_scene[0].cell_count[0],
+           tileart_scene[1].cell_count[0], tileart_scene[2].cell_count[0], tileart_scene[3].cell_count[0]);
 }
 
 /* Every hand of the card fits its strip, and each character uses the cell for
@@ -271,6 +343,32 @@ static void test_touch(void) {
          "new place in the rack; a tap still selects.");
 }
 
+/* The card: one section at a time; L/R change section, Up/Down stay inside it. */
+static void test_card_sections(void) {
+    static GameState g;
+    int k, seen = 0;
+    memset(&g, 0, sizeof g);
+    game_new_hand(&g, 0x3u);
+    game_open_typed_card(&g);
+    g.typed_card_index = 0;
+    for (k = 0; k < card_category_count(); ++k) {
+        int first = card_category_first_line(k), n = card_category_line_count(k), i;
+        assert(g.typed_card_index == first && card_line_get(first)->category == k);
+        draw(&g, "card section");
+        for (i = 0; i < n + 3; ++i) { game_typed_card_move(&g, 1); draw(&g, "card section scrolled"); }
+        assert(g.typed_card_index == first + n - 1);              /* stops at the section's end */
+        game_typed_card_move(&g, -100);
+        assert(g.typed_card_index == first);
+        seen += n;
+        game_typed_card_category(&g, 1);
+    }
+    assert(seen == card_line_count() && g.typed_card_index == 0);   /* wrapped to 2026 */
+    game_typed_card_category(&g, -1);
+    assert(card_line_get(g.typed_card_index)->category == card_category_count() - 1);
+    puts("PASS: the card shows one section at a time (9 sections); L/R move between them, Up/Down "
+         "and scrolling stay inside a section.");
+}
+
 int main(void) {
     GameState g = {0};
     int phase, i, seat;
@@ -280,6 +378,7 @@ int main(void) {
     test_deluxe();
     test_card_strips();
     test_touch();
+    test_card_sections();
     game_new_hand(&g, 0x1234u);
     /* Worst cases for the table: 99 discards, every seat with 4 exposures. */
     for (i = 0; i < 99; ++i) { g.discards[i] = (Tile){SUIT_WIND, WIND_NORTH}; g.discard_owner[i] = 3; }
@@ -349,6 +448,21 @@ int main(void) {
         game_new_hand(&pp, 0x77u);
         draw(&pp, "handoff");
         assert(render_button_count() == 1);
+        /* The call window: one button per other person, plus "no calls". */
+        pp.handoff = 0; pp.discards[0] = (Tile){SUIT_DOTS, 5}; pp.discard_count = 1;
+        pp.claim_owner = 1; pp.call_window = GAME_CALL_WINDOW_FRAMES; pp.callers = 0;
+        draw(&pp, "call window");
+        assert(render_button_count() == 4);
+        {
+            int bx; u32 key = 0, found = 0;
+            for (bx = 0; bx < 256 && !found; bx += 4)
+                if (render_button_at(bx, BUTTON_ROW0 * 8 + 3, &key) && key == GAME_CALL_KEY(3)) found = 1;
+            assert(found);
+            stub_force_input2(KEY_TOUCH, KEY_TOUCH, bx - 4, BUTTON_ROW0 * 8 + 3); input_update(&pp);
+            assert(pp.callers == (1u << 3) && pp.call_window == GAME_CALL_AFTER_TAP);
+            draw(&pp, "call window with a caller");
+        }
+        pp.call_window = 0; pp.callers = 0; pp.discard_count = 0;
         for (v = 0; v < 4; ++v)
             for (phase2 = PHASE_CHARLESTON_RIGHT; phase2 <= PHASE_HAND_WON; ++phase2) {
                 pp.viewer = (u8)v; pp.handoff = 0; pp.phase = (u8)phase2; pp.current_player = (u8)v;
@@ -365,6 +479,7 @@ int main(void) {
         g.typed_card_detail = 1; draw(&g, "card detail in theme");
     }
     gfx_set_theme(0);
+    assert(render_buttons_dropped() == 0);         /* every touch button fits its row */
     puts("PASS: every screen (all phases, seats, claims, Joker swap, wins, 72 card lines, starred lines, pass-and-play viewers and handoff) fits 32 columns;"
          " text never covers a tile.");
     return 0;

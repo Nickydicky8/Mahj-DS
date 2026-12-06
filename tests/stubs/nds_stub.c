@@ -135,7 +135,7 @@ void stub_check_layers(const char *what) {
 /* ---- screens reached, for the summary ---- */
 static const char *const markers[] = {"START GAME", "HOW MANY PLAYERS?", "PICK YOUR", "1ST CHARLESTON", "BLIND PASS", "2ND CHARLESTON?",
     "COURTESY PASS", "TURN: DRAW", "TURN: DISCARD", "IS PLAYING",
-    "CALL THE DISCARD?", "WALL GAME", "MAH JONGG!", "2026 CARD", "HAND CHECK"};
+    "CALL THE DISCARD?", "ANYONE CALLING?", "WALL GAME", "MAH JONGG!", "2026 CARD", "HAND CHECK"};
 #define MARKER_COUNT (int)(sizeof markers / sizeof markers[0])
 static unsigned long marker_frames[MARKER_COUNT];
 
@@ -181,7 +181,15 @@ void swiWaitForVBlank(void) {
         printf("      frames per screen:");
         for (i = 0; i < MARKER_COUNT; ++i) printf(" %s=%lu", markers[i], marker_frames[i]);
         printf("\n");
+        if (stub_sound_starts == 0) { fprintf(stderr, "FAIL: no music played in the main loop\n"); exit(1); }
+        printf("      music: %d sounds started, %d sound messages, only channels 0-3 used.\n",
+               stub_sound_starts, stub_sound_messages);
         exit(0);
+    }
+    {
+        int ch;
+        for (ch = 4; ch < 16; ++ch)
+            if (stub_sound[ch].playing) { fprintf(stderr, "FAIL: music used sound channel %d\n", ch); exit(1); }
     }
     --frames_left; ++frames_run;
 }
@@ -220,3 +228,38 @@ void videoSetMode(int mode) { (void)mode; }
 void videoSetModeSub(int mode) { (void)mode; }
 void vramSetBankA(int bank) { (void)bank; }
 void vramSetBankC(int bank) { (void)bank; }
+
+/* ------------------------------------------------------------------ sound */
+StubSoundChannel stub_sound[16];
+int stub_sound_enabled = 0, stub_sound_messages = 0, stub_sound_starts = 0;
+static void sound_fail(const char *what) { fprintf(stderr, "FAIL: sound: %s\n", what); exit(1); }
+void soundEnable(void) { stub_sound_enabled = 1; ++stub_sound_messages; }
+int soundPlaySampleChannel(int channel, const void *data, SoundFormat format, u32 dataSize, u16 freq,
+                           u8 volume, u8 pan, bool loop, u16 loopPoint) {
+    if (!stub_sound_enabled) sound_fail("played before soundEnable");
+    if (channel < 0 || channel > 15) sound_fail("bad channel");
+    if (!data || ((uintptr_t)data & 3)) sound_fail("sample data must be 4-byte aligned");
+    if (format != SoundFormat_8Bit) sound_fail("expected 8-bit samples");
+    if (dataSize < 16 || dataSize % 4) sound_fail("a looped sample must be 16+ bytes, whole words");
+    if (freq < 1000) sound_fail("sample rate too low");
+    if (volume > 127 || pan > 127) sound_fail("volume and pan are 0-127");
+    if (!loop || loopPoint != 0) sound_fail("music waves loop from the start");
+    stub_sound[channel].playing = 1; stub_sound[channel].data = data; stub_sound[channel].bytes = dataSize;
+    stub_sound[channel].rate = freq; stub_sound[channel].volume = volume; stub_sound[channel].pan = pan;
+    ++stub_sound_messages; ++stub_sound_starts;
+    return channel;
+}
+static StubSoundChannel *live(int id, const char *what) {
+    if (id < 0 || id > 15 || !stub_sound[id].playing) sound_fail(what);
+    ++stub_sound_messages;
+    return &stub_sound[id];
+}
+void soundSetVolume(int soundId, u8 volume) {
+    if (volume > 127) sound_fail("volume above 127");
+    live(soundId, "volume of a sound that is not playing")->volume = volume;
+}
+void soundSetFreq(int soundId, u16 freq) {
+    if (freq < 1000) sound_fail("sample rate too low");
+    live(soundId, "frequency of a sound that is not playing")->rate = freq;
+}
+void soundKill(int soundId) { live(soundId, "kill of a sound that is not playing")->playing = 0; }

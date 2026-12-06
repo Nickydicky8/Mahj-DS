@@ -80,6 +80,15 @@ typedef struct {
     u8 player_icon[PLAYER_COUNT];           /* 0-13, tools/player_icons.py */
     u8 player_number[PLAYER_COUNT];         /* 1-4 for people, 0 for the computer */
     u8 starred[PLAYER_COUNT][3];            /* card line + 1 per star, per seat */
+    /* Calling discards. claim_timer: frames left before a Joker-call offer
+       passes by itself (0 = wait for the player). Pass and play: after each
+       discard a call window lets anyone call (call_window frames left;
+       callers = seats that tapped "call"). */
+    u8 claim_timer;
+    u8 no_joker_calls;       /* menu: don't offer calls that need a Joker */
+    u8 call_window;
+    u8 callers;
+    char claim_fits[40];                    /* card lines the offered call fits */
     /* Stylus drag in the rack (display only): from = 0xFF when idle. */
     u8 drag_from, drag_to;
     short drag_x, drag_y;
@@ -125,6 +134,7 @@ int game_exchange_confirm(GameState *game, int rack_index);
 void game_close_claim_window(GameState *game);
 void game_open_typed_card(GameState *game);
 void game_typed_card_move(GameState *game, int delta);
+void game_typed_card_category(GameState *game, int delta);
 void game_typed_card_toggle_detail(GameState *game);
 void game_close_overlay(GameState *game);
 void game_open_analysis(GameState *game);
@@ -134,6 +144,15 @@ int game_viewer_is_human_turn(const GameState *game);
 void game_handoff_done(GameState *game);
 /* Move a rack tile (stylus drag); chosen tiles follow it. */
 void game_move_tile(GameState *game, int from, int to);
+/* Once per frame: counts down the call window and Joker-call offers. */
+void game_tick(GameState *game);
+/* Pass and play call window: `seat` calls the discard / nobody calls. */
+void game_call(GameState *game, int seat);
+void game_call_window_done(GameState *game);
+#define GAME_CALL_WINDOW_FRAMES 150     /* 2.5 s for anyone to call */
+#define GAME_CALL_AFTER_TAP     45      /* others still have 0.75 s after a call */
+#define GAME_JOKER_CALL_FRAMES  150     /* a Joker call offer waits 2.5 s */
+#define GAME_CALL_KEY(seat) (1u << (24 + (seat)))   /* touch "call" button of a seat */
 /* Stars: up to 3 card lines per player. Returns 1 if starred, 0 if
    unstarred, -1 if already 3 stars. */
 int game_toggle_star(GameState *game, int line);

@@ -1,6 +1,7 @@
 #include "title.h"
 #include "render.h"
 #include "tile_art.h"
+#include "music.h"
 
 #define SHUFFLE_PREVIEW_FRAMES 120   /* Shuffle preview: next theme every 2 s */
 
@@ -10,6 +11,8 @@ void title_init(TitleMenu *m) {
     m->item = TITLE_ITEM_START;
     m->theme_choice = 0;             /* Midnight Brass */
     m->blind_pass = 0;               /* house rule: skip the blind-pass question */
+    m->joker_calls = 1;
+    m->music = 1;
     m->frame = 0;
     m->players = 1;
     m->picking = 0;
@@ -27,6 +30,12 @@ static void change_theme(TitleMenu *m, int step) {
 static void change_value(TitleMenu *m, int step) {
     if (m->item == TITLE_ITEM_THEME) change_theme(m, step);
     else if (m->item == TITLE_ITEM_BLIND) m->blind_pass = !m->blind_pass;
+    else if (m->item == TITLE_ITEM_CALLS) m->joker_calls = !m->joker_calls;
+    else if (m->item == TITLE_ITEM_MUSIC) m->music = !m->music;
+}
+
+int title_song(const TitleMenu *m) {
+    return m->theme_choice == TITLE_SHUFFLE ? MUSIC_SONG_PARLOR : music_song_for_theme(m->theme_choice);
 }
 
 /* Returns the number (1-4) of the person who took `icon` before `player`, or 0. */
@@ -77,12 +86,18 @@ static int update_menu(TitleMenu *m, u32 down, int touching, int tx, int ty) {
         if (row >= TITLE_ROW_START - 1 && row <= TITLE_ROW_START + 1) {
             m->item = TITLE_ITEM_START;
             m->screen = TITLE_SCREEN_PLAYERS;
-        } else if (row >= TITLE_ROW_THEME - 1 && row <= TITLE_ROW_THEME + 2) {
+        } else if (row >= TITLE_ROW_THEME && row <= TITLE_ROW_THEME + 1) {
             m->item = TITLE_ITEM_THEME;
             change_theme(m, tx < 128 ? -1 : 1);   /* left half: back */
-        } else if (row >= TITLE_ROW_BLIND - 1 && row <= TITLE_ROW_BLIND + 2) {
+        } else if (row >= TITLE_ROW_BLIND && row <= TITLE_ROW_BLIND + 1) {
             m->item = TITLE_ITEM_BLIND;
             m->blind_pass = !m->blind_pass;
+        } else if (row >= TITLE_ROW_CALLS && row <= TITLE_ROW_CALLS + 1) {
+            m->item = TITLE_ITEM_CALLS;
+            m->joker_calls = !m->joker_calls;
+        } else if (row >= TITLE_ROW_MUSIC && row <= TITLE_ROW_MUSIC + 1) {
+            m->item = TITLE_ITEM_MUSIC;
+            m->music = !m->music;
         }
     }
     return 0;

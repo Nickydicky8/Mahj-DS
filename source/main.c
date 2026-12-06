@@ -4,6 +4,7 @@
 #include "game.h"
 #include "gfx.h"
 #include "input.h"
+#include "music.h"
 #include "render.h"
 #include "tile_art.h"
 #include "title.h"
@@ -44,6 +45,7 @@ static void seat_players(GameState *game, const TitleMenu *menu, u32 seed) {
     }
     /* The blind pass is a single-player option. */
     game->blind_pass_enabled = (u8)(menu->blind_pass && menu->players == 1);
+    game->no_joker_calls = (u8)!menu->joker_calls;
 }
 
 int main(void) {
@@ -59,11 +61,14 @@ int main(void) {
     BG_PALETTE_SUB[0] = RGB15(2, 2, 6);
 
     render_init();
+    music_init();
     title_init(&menu);
 
     for (;;) {
         swiWaitForVBlank();
         gfx_vblank();                      /* sprites drawn last frame */
+        music_update();                    /* next step of the song, envelopes */
+        music_set_enabled(menu.music);
 
         if (in_menu) {
             if (title_update(&menu)) {
@@ -72,6 +77,7 @@ int main(void) {
                 deal(&game);
                 themed_hand = -1;          /* pick this hand's theme below */
             } else {
+                music_play(title_song(&menu));  /* the chosen theme's song */
                 render_title(&menu);
                 continue;
             }
@@ -88,6 +94,9 @@ int main(void) {
             themed_hand = game.hand_number;
             gfx_set_theme(title_theme_for_hand(&menu, (u32)time(NULL) * 2654435761u + (u32)themed_hand * 40503u));
         }
+
+        music_play(music_song_for_theme(gfx_theme()));   /* this hand's theme's song */
+        game_tick(&game);                  /* call window and call-offer clocks */
 
         /* Pace the computer players: one turn every AI_TURN_FRAMES frames
            (60 frames = 1 second) so you can follow each discard. */

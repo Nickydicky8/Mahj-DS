@@ -1,5 +1,59 @@
 # Changelog
 
+## v29 — card sections, versioned ROMs, new deluxe themes, music (2026-12-06)
+
+Card
+- The 2026 card shows **one section at a time** (2026, 2468, Any Like
+  Numbers, Quints, Consecutive Run, 13579, Winds-Dragons, 369, Singles and
+  Pairs). **L/R** (or Left/Right) go to the previous/next section: from line 1,
+  R goes to 2468. Up/Down move inside the section; long sections scroll.
+- The section name is at the top ("< 2468 >"), and lines are spread out: one
+  hand every 3 rows, 6 at a time, with "line 3 of 9" and your stars below.
+
+Version in the name
+- A new `VERSION` file (now `v29`) names everything: the ROMs GitHub builds
+  are `MahjDS-v29.nds` (DS / DS Lite / DraStic) and `MahjDS-v29-DSi.nds`, the
+  download is `MahjDS-v29-ROM`, the DS menu shows "American Mah Jongg v29",
+  and the title screen and main menu show v29. (`source/version.h` holds the
+  same text; a test checks they match.)
+
+Three new deluxe themes (painted scenes on both screens)
+- **Sky Hopper**: a bright 8-bit sky with clouds, rolling hills, floating
+  grassy platforms and gold coins; earthy soil on the touch screen.
+- **Meadow Route**: a sunny route seen from above, with a sandy path, tall
+  grass, a pond, a white fence, trees and a cottage; dark tall grass below.
+- **Forest Quest**: a clearing ringed by trees, a river with a wooden bridge,
+  a waterfall from rocky cliffs, a stone path and a treasure chest; stone
+  floor tiles below.
+- They are inspired by the *feel* of classic platform, creature-collecting
+  and adventure games, but are drawn from scratch: no characters, items,
+  logos, names, maps or music from any real game.
+- Each has its own tile colours, rack, buttons and text panels; the title
+  screen gets panels under its text so it stays readable on bright scenes.
+- Under the hood: each scene's cells are loaded into video memory when you
+  pick its theme (one scene at a time), so more scenes fit. 14 themes now.
+
+Music
+- Five **original chiptune songs**, written for Mahj DS: Parlor Breeze (title
+  screen and the 10 colour themes), Sakura Dusk, Sky Hopper, Meadow Route and
+  Forest Quest (one per deluxe theme). Four voices each: tune, harmony, bass
+  and drums, looping smoothly.
+- New menu line **Music: ON / OFF** (on by default) that also names the song
+  for the chosen theme. The song changes with the theme (Shuffle plays a new
+  theme's song each hand).
+- The music plays small square, triangle and noise waveforms on DS sound
+  channels 0-3 through libnds (`soundPlaySampleChannel`), so pitches are exact.
+
+Menu
+- Main menu rows moved down one line for Music; the help line is now
+  "UP/DOWN, L/R: set  START: play".
+
+Tests
+- New `tests/test_music.c`: song data, timing, looping, drums, theme songs and
+  Music on/off against a stub sound API that checks every argument.
+- The 60,000-frame main-loop run now checks the music plays and only uses
+  channels 0-3. The deluxe-theme test covers all four scenes.
+
 ## v28 — calling discards (2026-12-06)
 
 The rules (NMJL): a discard may be called for a Pung, Kong, Quint or Sextet

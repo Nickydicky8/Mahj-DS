@@ -444,7 +444,14 @@ static void test_300_deal_soak(void) {
             assert(g.phase==PHASE_COURTESY_SELECT);
             select_nonjoker_pass(&g,courtesy);
         }
-        if (g.phase==PHASE_CLAIM_WINDOW) game_close_claim_window(&g);
+        /* East's discard may be called (by South, or a computer once South
+           lets it go); play then reaches South's draw unless the hand ended. */
+        while (g.phase==PHASE_AI_TURN || g.phase==PHASE_CLAIM_WINDOW) {
+            if (g.phase==PHASE_CLAIM_WINDOW) game_close_claim_window(&g);
+            else game_advance_ai(&g);
+            verify_inventory(&g);
+        }
+        if (g.phase==PHASE_HAND_WON || g.phase==PHASE_HAND_OVER) continue;
         assert(g.phase==PHASE_PLAYER_DRAW);
         verify_inventory(&g);
 
@@ -607,6 +614,7 @@ static int pp_rand(int n) { pp_rng=pp_rng*1103515245u+12345u; return (int)((pp_r
 static void test_pass_and_play(void) {
     static const u8 masks[] = {0x06, 0x0A, 0x0E, 0x0F, 0x03, 0x0B};
     int m, round, handoffs=0, human_discards[4]={0}, wins=0, claims=0, windows=0, window_seats=0;
+    int windows_open=0, taps=0;
     for (m = 0; m < (int)sizeof masks; ++m)
         for (round = 0; round < 25; ++round) {
             static GameState g;
@@ -621,6 +629,15 @@ static void test_pass_and_play(void) {
             for (steps = 0; steps < 4000 && g.phase != PHASE_HAND_OVER && g.phase != PHASE_HAND_WON; ++steps) {
                 int viewer = GAME_VIEWER(&g);
                 if (g.handoff) { ++handoffs; game_handoff_done(&g); continue; }
+                if (g.call_window) {               /* anyone may call: sometimes someone does */
+                    int caller = pp_rand(4);
+                    ++windows_open;
+                    if (pp_rand(3) == 0 && (g.human_mask & (1u << caller))) { game_call(&g, caller); ++taps; }
+                    if (pp_rand(2)) game_call_window_done(&g);
+                    else while (g.call_window) game_tick(&g);
+                    verify_inventory_any(&g);
+                    continue;
+                }
                 assert(g.human_mask & (1u << viewer));
                 switch (g.phase) {
                 case PHASE_CHARLESTON_RIGHT: case PHASE_CHARLESTON_ACROSS: case PHASE_CHARLESTON_LEFT:
@@ -663,9 +680,10 @@ static void test_pass_and_play(void) {
         }
     for (m = 0; m < 4; ++m) assert(human_discards[m] > 0);   /* every seat was played by a person */
     (void)window_seats;
+    assert(windows_open > 1000 && taps > 100 && windows > 0 && claims > 0);
     printf("PASS: pass and play with 2-4 people (%d hands): Charleston, courtesy and votes per person, "
-           "%d handoffs, %d discards offered to people (%d called), %d wins; all 152 tiles kept.\n",
-           (int)sizeof masks * 25, handoffs, windows, claims, wins);
+           "%d handoffs, %d call windows (%d taps), %d calls offered (%d made), %d wins; all 152 tiles kept.\n",
+           (int)sizeof masks * 25, handoffs, windows_open, taps, windows, claims, wins);
 }
 
 /* Pass and play: a discard that completes another person's hand is offered
@@ -690,6 +708,15 @@ static void test_pass_and_play_claims(void) {
         g.wall_count = 20; g.wall_pos = 0;
         g.selected = 0; g.phase = PHASE_PLAYER_DISCARD; g.current_player = 1;
         game_confirm_player_discard(&g);
+        /* Pass and play: the call window opens; nobody's rack is shown. */
+        assert(g.call_window == GAME_CALL_WINDOW_FRAMES && g.phase != PHASE_CLAIM_WINDOW);
+        game_advance_ai(&g);                          /* play waits for the window */
+        assert(g.call_window && g.discard_count == 1);
+        game_call(&g, 1);                             /* the discarder can't call */
+        assert(g.callers == 0);
+        game_call(&g, 2);                             /* West calls */
+        assert(g.callers == 4 && g.call_window == GAME_CALL_AFTER_TAP);
+        while (g.call_window) game_tick(&g);
         assert(g.phase == PHASE_CLAIM_WINDOW && g.claim_is_mahjongg);
         assert(GAME_VIEWER(&g) == 2 && g.claim_window_for_seat == 2 && g.handoff);
         assert(g.rack_count == RACK_SIZE - 1 && g.opponent_counts[1] == RACK_SIZE - 1);
@@ -705,15 +732,22 @@ static void test_pass_and_play_claims(void) {
             assert(g.phase == PHASE_PLAYER_DISCARD && g.rack_count == RACK_SIZE);
             g.selected = 0;
             game_confirm_player_discard(&g);
+            assert(g.call_window);
+            game_call_window_done(&g);                /* nobody calls */
             /* North and East are computers, then it is South's turn again. */
             assert(g.phase == PHASE_AI_TURN && g.ai_next_seat == 3 && g.ai_turns_remaining == 2);
-            game_advance_ai(&g); game_advance_ai(&g);
-            if (g.phase == PHASE_AI_TURN) game_advance_ai(&g);
+            {
+                int guard;
+                for (guard = 0; guard < 6 && g.phase == PHASE_AI_TURN; ++guard) {
+                    game_advance_ai(&g);
+                    if (g.call_window) game_call_window_done(&g);
+                }
+            }
             assert(g.phase == PHASE_PLAYER_DRAW && g.current_player == 1 && GAME_VIEWER(&g) == 1 && g.handoff);
         }
     }
-    puts("PASS: pass and play: a discard that completes another person's hand is offered to them "
-         "(DS handed over); letting it go passes play to the next seat.");
+    puts("PASS: pass and play: after each discard a call window lets anyone call; the caller gets the "
+         "DS and the tile (Mah Jongg here), or lets it go and play passes on.");
 }
 
 int main(int argc, char **argv) {
@@ -863,8 +897,10 @@ int main(int argc, char **argv) {
     /* Typed card navigation. */
     game_open_typed_card(&g);
     assert(g.view_mode==VIEW_TYPED_CARD && g.typed_card_index==0);
-    game_typed_card_move(&g,6); assert(g.typed_card_index==6);
+    game_typed_card_move(&g,6); assert(g.typed_card_index==3);      /* the 2026 section has 4 lines */
     game_typed_card_move(&g,-99); assert(g.typed_card_index==0);
+    game_typed_card_category(&g,1); assert(g.typed_card_index==4);  /* 2468 starts with 5a */
+    game_typed_card_category(&g,-1); assert(g.typed_card_index==0);
     game_typed_card_toggle_detail(&g); assert(g.typed_card_detail==1);
     game_close_overlay(&g); assert(g.view_mode==VIEW_RACK);
 
@@ -1038,11 +1074,50 @@ int main(int argc, char **argv) {
         joker_call.rack[11]=(Tile){SUIT_CRACKS,3};
         joker_call.rack[12]=(Tile){SUIT_CRACKS,7};
         joker_call.discards[0]=(Tile){SUIT_BAMS,5}; joker_call.discard_count=1;
-        /* A tile-shaped Pung alone is not enough: this 13-tile hand has no card path. */
-        assert(!game_offer_discard_claim(&joker_call,(Tile){SUIT_BAMS,5},0,1));
-        assert(!game_claim_discard(&joker_call,3,ji));
-        assert(joker_call.phase==PHASE_AI_TURN && joker_call.discard_count==1);
+        joker_call.claim_resume_phase=PHASE_AI_TURN; joker_call.ai_next_seat=1; joker_call.ai_turns_remaining=0;
+        /* The rule is that the exposed group fits an open card line - the rest
+           of the rack doesn't have to fit yet. One 5 Bam + a Joker can call a
+           Pung of 5 Bams; with only one matching tile the offer passes by
+           itself after 3 seconds. */
+        assert(game_claim_has_option(&joker_call,(Tile){SUIT_BAMS,5},3));
+        assert(!game_claim_has_option(&joker_call,(Tile){SUIT_BAMS,5},6));   /* no sextet of 5s on the card */
+        assert(game_offer_discard_claim(&joker_call,(Tile){SUIT_BAMS,5},0,1));
+        assert(joker_call.claim_timer==GAME_JOKER_CALL_FRAMES);
+        assert(strncmp(joker_call.claim_fits,"Fits",4)==0);
+        {
+            int t;
+            for (t=0;t<GAME_JOKER_CALL_FRAMES-1;t++) game_tick(&joker_call);
+            assert(joker_call.phase==PHASE_CLAIM_WINDOW);
+            game_tick(&joker_call);
+            assert(joker_call.phase!=PHASE_CLAIM_WINDOW && joker_call.discard_count==1);
+        }
+        joker_call.phase=PHASE_AI_TURN;
+        assert(game_offer_discard_claim(&joker_call,(Tile){SUIT_BAMS,5},0,1));
+        assert(game_claim_discard(&joker_call,3,ji));
+        assert(joker_call.phase==PHASE_PLAYER_DISCARD && joker_call.exposure_count[1]==1 &&
+               joker_call.exposures[1][0].tiles[0].suit==SUIT_JOKER && joker_call.discard_count==0);
     }
+    /* Y calls without choosing tiles: matching tiles are used first, then Jokers. */
+    {
+        GameState quick={0};
+        int i;
+        quick.phase=PHASE_AI_TURN; quick.claim_resume_phase=PHASE_AI_TURN; quick.ai_next_seat=2; quick.ai_turns_remaining=3;
+        quick.rack_count=13;
+        quick.rack[0]=(Tile){SUIT_JOKER,1};
+        quick.rack[1]=(Tile){SUIT_CRACKS,8};
+        quick.rack[2]=(Tile){SUIT_CRACKS,8};
+        for(i=3;i<12;i++) quick.rack[i]=(Tile){SUIT_DOTS,(u8)(i-2)};
+        quick.rack[12]=(Tile){SUIT_BAMS,1};
+        quick.discards[0]=(Tile){SUIT_CRACKS,8}; quick.discard_count=1;
+        assert(game_offer_discard_claim(&quick,(Tile){SUIT_CRACKS,8},0,1));
+        assert(quick.claim_timer==0);                        /* a pair: the offer waits */
+        assert(game_claim_confirm(&quick));
+        assert(quick.exposures[1][0].count==3 && quick.exposures[1][0].tiles[0].suit==SUIT_CRACKS &&
+               quick.exposures[1][0].tiles[1].suit==SUIT_CRACKS);
+        assert(quick.rack_count==11 && quick.rack[0].suit==SUIT_JOKER);   /* the Joker stays */
+    }
+    puts("PASS: calling: a group that fits an open card line can be called (Joker-only offers pass after 3 s); "
+         "Y fills in matching tiles before Jokers.");
     /* During South's turn, Jokers may be exchanged from any player's exposure. */
     {
         GameState all_exposures={0};

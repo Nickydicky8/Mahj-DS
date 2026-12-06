@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from themes import THEMES, FELT_PATTERNS, felt_cell  # noqa: E402
-import scene_sakura  # noqa: E402
+import importlib  # noqa: E402
 import player_icons  # noqa: E402
 W, H = 16, 24
 
@@ -468,15 +468,45 @@ def build_scene(images, cell_base):
         palette += colours + [0] * (14 - len(colours))
     return cells, maps, palette
 
-def bg_cells_and_scenes():
-    """BG2 (the back layer) has its own cells: transparent, the felt patterns,
-    then the painted scene of that screen."""
-    base = 1 + len(FELT_PATTERNS)
-    top_cells, top_maps, top_pal = build_scene(
-        [scene_sakura.top_scene(True), scene_sakura.top_scene(False)], base)
-    bot_cells, bot_maps, bot_pal = build_scene([scene_sakura.bottom_scene()], base)
-    lead = [[[T] * 8 for _ in range(8)]] + felt_cells()
-    return (lead + top_cells, top_maps, top_pal), (lead + bot_cells, bot_maps, bot_pal)
+SCENE_VARIANTS = ("game", "title", "plain")   # top-screen maps, in TILEART_SCENE_MAP_* order
+
+def scene_keys():
+    """Deluxe scenes in the order their themes first appear."""
+    keys = []
+    for th in THEMES:
+        if th.get("scene") and th["scene"] not in keys:
+            keys.append(th["scene"])
+    return keys
+
+def scene_images(key):
+    """(top pictures for game/title/plain, bottom picture) of one scene.
+    Sakura Sunset (v26) predates the title variant: its title screen is the
+    plain scene, as before."""
+    mod = importlib.import_module("scene_" + key)
+    if key == "sakura":
+        plain = mod.top_scene(False)
+        return [mod.top_scene(True), plain, plain], mod.bottom_scene()
+    return [mod.top_scene(v) for v in SCENE_VARIANTS], mod.bottom_scene()
+
+def bg_lead_cells():
+    """BG2 (the back layer) starts with the same cells on both screens:
+    transparent, then the felt patterns. A deluxe scene's cells are loaded
+    after them when its theme is chosen (one scene in video memory at a time)."""
+    return [[[T] * 8 for _ in range(8)]] + felt_cells()
+
+def build_scenes():
+    base = len(bg_lead_cells())
+    out = []
+    for key in scene_keys():
+        tops, bottom = scene_images(key)
+        top_cells, top_maps, top_pal = build_scene(tops, base)
+        bot_cells, bot_maps, bot_pal = build_scene([bottom], base)
+        for cells in (top_cells, bot_cells):
+            if base + len(cells) > 1024:
+                raise SystemExit(f"scene {key} needs {len(cells)} cells; only {1024 - base} fit")
+        out.append(dict(key=key, cells=(top_cells, bot_cells), top_maps=top_maps,
+                        bottom_map=bot_maps[0], palette=(top_pal, bot_pal)))
+    return out
 
 # ------------------------------------------------------------------- logo
 LOGO_GLYPHS = {
@@ -587,13 +617,38 @@ def c_u16(name, values):
     lines = ["    " + ", ".join(f"0x{v:04X}" for v in values[i:i + 12]) + "," for i in range(0, len(values), 12)]
     return f"const u16 {name}[{len(values)}] = {{\n" + "\n".join(lines) + "\n};\n\n"
 
+def scene_tables(scenes):
+    """C arrays of every scene, then the tileart_scene table (identical maps,
+    like Sakura's title and plain views, are written once)."""
+    text, rows, maps = "", [], {}
+    def map_name(name, values):
+        nonlocal text
+        key = tuple(values)
+        if key not in maps:
+            maps[key] = name
+            text += "static " + c_u16(name, values)
+        return maps[key]
+    for sc in scenes:
+        k = sc["key"]
+        for side, cells in zip(("top", "bottom"), sc["cells"]):
+            text += "static " + c_words(f"scene_{k}_{side}_cells", cells) + "\n"
+            text += "static " + c_u16(f"scene_{k}_{side}_palette", sc["palette"][side == "bottom"])
+        top = [map_name(f"scene_{k}_top_{v}", m) for v, m in zip(SCENE_VARIANTS, sc["top_maps"])]
+        bottom = map_name(f"scene_{k}_bottom", sc["bottom_map"])
+        rows.append(f'    {{"{k}", {{scene_{k}_top_cells, scene_{k}_bottom_cells}}, '
+                    f'{{{len(sc["cells"][0])}, {len(sc["cells"][1])}}},\n'
+                    f'     {{{", ".join(top)}}}, {bottom},\n'
+                    f'     {{scene_{k}_top_palette, scene_{k}_bottom_palette}}}},')
+    return text + "const TileArtScene tileart_scene[TILEART_SCENE_COUNT] = {\n" + "\n".join(rows) + "\n};\n\n"
+
 def generate():
     global ICON_CELLS, ICON_CELL_BANK, ICON_PALETTE
     if ICON_CELLS is None:
         ICON_CELLS, ICON_CELL_BANK, ICON_PALETTE = build_icons()
     small, big = build_set(1), build_set(2)
-    (bg_top, top_maps, top_pal), (bg_bot, bot_maps, bot_pal) = bg_cells_and_scenes()
-    assert len(small) <= 1024 and len(big) <= 1024 and len(bg_top) <= 1024 and len(bg_bot) <= 1024
+    lead, scenes = bg_lead_cells(), build_scenes()
+    assert len(small) <= 1024 and len(big) <= 1024
+    scene_index = {sc["key"]: i for i, sc in enumerate(scenes)}
     n_faces = len(FACES)
     ui_base_small = 1 + n_faces * 6
     logo_base = ui_base_small + len(UI_NAMES)
@@ -650,23 +705,32 @@ extern const u16 tileart_theme_button[TILEART_THEME_COUNT][8];
 #define TILEART_BANK_FIRST 1
 #define TILEART_BANK_COUNT 5
 
-/* Back layer (BG2) cells, one set per screen: 0 transparent, 1 + TILEART_FELT_*
-   the felt patterns, then the deluxe theme's painted scene. */
-""" + "".join(f"#define TILEART_FELT_{n.upper():<9} {i}\n" for i, n in enumerate(FELT_PATTERNS)) + f"""#define TILEART_BG_TOP_CELLS    {len(bg_top)}
-#define TILEART_BG_BOTTOM_CELLS {len(bg_bot)}
+/* Back layer (BG2) cells: 0 transparent, 1 + TILEART_FELT_* the felt patterns
+   (the same on both screens), then from TILEART_SCENE_CELL_BASE the cells of
+   the chosen deluxe theme's painted scene, loaded when the theme changes. */
+""" + "".join(f"#define TILEART_FELT_{n.upper():<9} {i}\n" for i, n in enumerate(FELT_PATTERNS)) + f"""#define TILEART_BG_LEAD_CELLS   {len(lead)}
+#define TILEART_SCENE_CELL_BASE {len(lead)}
+#define TILEART_SCENE_MAX_CELLS (1024 - TILEART_SCENE_CELL_BASE)
 #define TILEART_SCENE_BANK_FIRST {SCENE_BANK_FIRST}
 #define TILEART_SCENE_BANK_COUNT {SCENE_BANK_COUNT}
-extern const u32 tileart_bg_top[{len(bg_top) * 8}];
-extern const u32 tileart_bg_bottom[{len(bg_bot) * 8}];
-/* Scene tile maps (32 x 24 entries, palette bank in the top 4 bits): the top
-   screen with text panels ("game") and without ("plain"), and the touch screen. */
-extern const u16 tileart_scene_top_game[32 * 24];
-extern const u16 tileart_scene_top_plain[32 * 24];
-extern const u16 tileart_scene_bottom[32 * 24];
-/* Colours 1-14 of the scene banks 7-14, per screen. */
-extern const u16 tileart_scene_top_palette[TILEART_SCENE_BANK_COUNT * 14];
-extern const u16 tileart_scene_bottom_palette[TILEART_SCENE_BANK_COUNT * 14];
-extern const u8  tileart_theme_scene[TILEART_THEME_COUNT];   /* 1 = painted scene */
+#define TILEART_SCENE_COUNT     {len(scenes)}
+/* Top-screen scene maps: with the table's text panels, with the title
+   screen's panels, and with no panels (dimmed behind the card and setup). */
+#define TILEART_SCENE_MAP_GAME  0
+#define TILEART_SCENE_MAP_TITLE 1
+#define TILEART_SCENE_MAP_PLAIN 2
+extern const u32 tileart_bg_lead[TILEART_BG_LEAD_CELLS * 8];
+typedef struct {{
+    const char *key;               /* tools/scene_<key>.py */
+    const u32 *cells[2];           /* [0] top screen, [1] touch screen (4bpp cells) */
+    u16 cell_count[2];
+    const u16 *top_map[3];         /* TILEART_SCENE_MAP_*: 32 x 24 entries, bank in the top 4 bits */
+    const u16 *bottom_map;
+    const u16 *palette[2];         /* colours 1-14 of banks 7-14, per screen */
+}} TileArtScene;
+extern const TileArtScene tileart_scene[TILEART_SCENE_COUNT];
+/* Per theme: 0 = felt pattern, else 1 + its index in tileart_scene. */
+extern const u8 tileart_theme_scene[TILEART_THEME_COUNT];
 
 extern const u32 tileart_small[{len(small) * 8}];
 extern const u32 tileart_big[{len(big) * 8}];
@@ -699,11 +763,8 @@ extern const char *const tileart_theme_name[TILEART_THEME_COUNT];
               "const u8 tileart_theme_felt[TILEART_THEME_COUNT][2] = {\n" + "\n".join(felt_rows) + "\n};\n\n" +
               "const char *const tileart_theme_name[TILEART_THEME_COUNT] = {\n" + "\n".join(names) + "\n};\n\n" +
               "const u8 tileart_theme_scene[TILEART_THEME_COUNT] = {" +
-              ", ".join("1" if th.get("scene") else "0" for th in THEMES) + "};\n\n" +
-              c_words("tileart_bg_top", bg_top) + "\n" + c_words("tileart_bg_bottom", bg_bot) + "\n" +
-              c_u16("tileart_scene_top_game", top_maps[0]) + c_u16("tileart_scene_top_plain", top_maps[1]) +
-              c_u16("tileart_scene_bottom", bot_maps[0]) +
-              c_u16("tileart_scene_top_palette", top_pal) + c_u16("tileart_scene_bottom_palette", bot_pal) +
+              ", ".join(str(scene_index[th["scene"]] + 1) if th.get("scene") else "0" for th in THEMES) + "};\n\n" +
+              c_words("tileart_bg_lead", lead) + "\n" + scene_tables(scenes) +
               "const u8 tileart_icon_cell_bank[TILEART_ICON_COUNT * 6] = {" +
               ", ".join(str(b) for b in ICON_CELL_BANK) + "};\n\n" +
               "const u16 tileart_icon_palette[3][14] = {\n" +

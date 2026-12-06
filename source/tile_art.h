@@ -4,7 +4,7 @@
 #include <nds.h>
 
 #define TILEART_FACE_COUNT     38
-#define TILEART_THEME_COUNT    11
+#define TILEART_THEME_COUNT    14
 #define TILEART_SMALL_CELLS_PER_FACE 6    /* 16 x 24 px = 2 x 3 cells */
 #define TILEART_BIG_CELLS_PER_FACE  24    /* 32 x 48 px = 4 x 6 cells */
 #define TILEART_SMALL_UI_BASE  229
@@ -61,8 +61,9 @@ extern const u16 tileart_theme_button[TILEART_THEME_COUNT][8];
 #define TILEART_BANK_FIRST 1
 #define TILEART_BANK_COUNT 5
 
-/* Back layer (BG2) cells, one set per screen: 0 transparent, 1 + TILEART_FELT_*
-   the felt patterns, then the deluxe theme's painted scene. */
+/* Back layer (BG2) cells: 0 transparent, 1 + TILEART_FELT_* the felt patterns
+   (the same on both screens), then from TILEART_SCENE_CELL_BASE the cells of
+   the chosen deluxe theme's painted scene, loaded when the theme changes. */
 #define TILEART_FELT_SPECKLE   0
 #define TILEART_FELT_DIAMOND   1
 #define TILEART_FELT_CHECKER   2
@@ -72,21 +73,29 @@ extern const u16 tileart_theme_button[TILEART_THEME_COUNT][8];
 #define TILEART_FELT_WAVES     6
 #define TILEART_FELT_SCANLINE  7
 #define TILEART_FELT_PLAIN     8
-#define TILEART_BG_TOP_CELLS    465
-#define TILEART_BG_BOTTOM_CELLS 76
+#define TILEART_BG_LEAD_CELLS   10
+#define TILEART_SCENE_CELL_BASE 10
+#define TILEART_SCENE_MAX_CELLS (1024 - TILEART_SCENE_CELL_BASE)
 #define TILEART_SCENE_BANK_FIRST 7
 #define TILEART_SCENE_BANK_COUNT 8
-extern const u32 tileart_bg_top[3720];
-extern const u32 tileart_bg_bottom[608];
-/* Scene tile maps (32 x 24 entries, palette bank in the top 4 bits): the top
-   screen with text panels ("game") and without ("plain"), and the touch screen. */
-extern const u16 tileart_scene_top_game[32 * 24];
-extern const u16 tileart_scene_top_plain[32 * 24];
-extern const u16 tileart_scene_bottom[32 * 24];
-/* Colours 1-14 of the scene banks 7-14, per screen. */
-extern const u16 tileart_scene_top_palette[TILEART_SCENE_BANK_COUNT * 14];
-extern const u16 tileart_scene_bottom_palette[TILEART_SCENE_BANK_COUNT * 14];
-extern const u8  tileart_theme_scene[TILEART_THEME_COUNT];   /* 1 = painted scene */
+#define TILEART_SCENE_COUNT     4
+/* Top-screen scene maps: with the table's text panels, with the title
+   screen's panels, and with no panels (dimmed behind the card and setup). */
+#define TILEART_SCENE_MAP_GAME  0
+#define TILEART_SCENE_MAP_TITLE 1
+#define TILEART_SCENE_MAP_PLAIN 2
+extern const u32 tileart_bg_lead[TILEART_BG_LEAD_CELLS * 8];
+typedef struct {
+    const char *key;               /* tools/scene_<key>.py */
+    const u32 *cells[2];           /* [0] top screen, [1] touch screen (4bpp cells) */
+    u16 cell_count[2];
+    const u16 *top_map[3];         /* TILEART_SCENE_MAP_*: 32 x 24 entries, bank in the top 4 bits */
+    const u16 *bottom_map;
+    const u16 *palette[2];         /* colours 1-14 of banks 7-14, per screen */
+} TileArtScene;
+extern const TileArtScene tileart_scene[TILEART_SCENE_COUNT];
+/* Per theme: 0 = felt pattern, else 1 + its index in tileart_scene. */
+extern const u8 tileart_theme_scene[TILEART_THEME_COUNT];
 
 extern const u32 tileart_small[4096];
 extern const u32 tileart_big[8000];

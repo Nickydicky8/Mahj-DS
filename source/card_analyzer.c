@@ -176,6 +176,81 @@ int card_analyze_partial_exposed(const Tile *rack, int rack_count,
     return analyze_patterns(rack, rack_count, exposures, exposure_count, out, capacity, 1);
 }
 
+/* Can each exposure take one complete group of this pattern? Returns the
+   number of rack tiles the remaining groups could use, or -1. */
+static int fit_pattern(const int counts[7][10], int jokers, const CardPattern *pattern,
+                       const CardExposureGroup *exposures, int exposure_count) {
+    unsigned char consumed[14] = {0};
+    int need[7][10] = {{0}}, slots[7][10] = {{0}};
+    int i, j, s, v, used = 0, joker_room = 0;
+    const PatternGroup *groups = pattern->groups;
+    for (i = 0; i < exposure_count; ++i) {
+        const CardExposureGroup *e = &exposures[i];
+        int joker_count = 0, natural_count = 0, match = -1;
+        if (e->count < 3 || e->count > 6 || !valid_natural_tile(e->represented_tile)) return -1;
+        for (j = 0; j < e->count; ++j) {
+            if (e->tiles[j].suit == SUIT_JOKER) ++joker_count;
+            else if (same_face(e->tiles[j], e->represented_tile)) ++natural_count;
+            else return -1;
+        }
+        if (natural_count == 0) return -1;
+        for (j = 0; j < pattern->group_count; ++j)
+            if (!consumed[j] && groups[j].count == e->count &&
+                same_face(groups[j].face, e->represented_tile) && joker_count <= groups[j].joker_slots) {
+                match = j;
+                break;
+            }
+        if (match < 0) return -1;
+        consumed[match] = 1;
+    }
+    for (i = 0; i < pattern->group_count; ++i) {
+        if (consumed[i]) continue;
+        s = groups[i].face.suit; v = groups[i].face.value;
+        if (s > SUIT_FLOWER || v > 9) return -1;
+        need[s][v] += groups[i].count;
+        slots[s][v] += groups[i].joker_slots;
+    }
+    for (s = 0; s < 7; ++s)
+        for (v = 0; v < 10; ++v) {
+            int have = counts[s][v] < need[s][v] ? counts[s][v] : need[s][v];
+            int absent = need[s][v] - have;
+            used += have;
+            joker_room += absent < slots[s][v] ? absent : slots[s][v];
+        }
+    return used + (jokers < joker_room ? jokers : joker_room);
+}
+
+int card_lines_for_exposures(const Tile *rack, int rack_count,
+                             const CardExposureGroup *exposures, int exposure_count,
+                             CardFit *out, int capacity) {
+    int counts[7][10], jokers, found = 0, i, j;
+    signed char best[55][8];
+    if (!out || capacity <= 0 || exposure_count < 0 || exposure_count > 8 ||
+        (exposure_count > 0 && !exposures) || !count_tiles(rack, rack_count, counts, &jokers)) return 0;
+    memset(best, -1, sizeof best);
+    for (i = 0; i < CARD_PATTERN_CANDIDATE_COUNT; ++i) {
+        const CardPattern *p = &card_patterns[i];
+        int score;
+        if (p->row_index >= 55 || p->alternative >= 8 || card_rows[p->row_index].concealed) continue;
+        score = fit_pattern(counts, jokers, p, exposures, exposure_count);
+        if (score > best[p->row_index][p->alternative]) best[p->row_index][p->alternative] = (signed char)score;
+    }
+    for (i = 0; i < 55; ++i)
+        for (j = 0; j < 8; ++j) {
+            int k;
+            if (best[i][j] < 0) continue;
+            /* insert sorted by score (best first), keeping card order on ties */
+            k = found < capacity ? found : capacity - 1;
+            if (found >= capacity && best[i][j] <= out[capacity - 1].score) continue;
+            while (k > 0 && out[k - 1].score < best[i][j]) { out[k] = out[k - 1]; --k; }
+            out[k].row_index = (unsigned char)i;
+            out[k].alternative = (unsigned char)j;
+            out[k].score = (unsigned char)best[i][j];
+            if (found < capacity) ++found;
+        }
+    return found;
+}
+
 int card_analyzer_supported_pattern_count(void) {
     return CARD_PATTERN_ENABLED_OPTION_COUNT;
 }

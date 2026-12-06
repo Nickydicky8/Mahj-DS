@@ -22,7 +22,7 @@ root=sys.argv[1]
 game_source=open(os.path.join(root,"source","game.c"),encoding="utf-8").read()
 analyzer=open(os.path.join(root,"source","card_analyzer.c"),encoding="utf-8").read()
 assert 'card_analyze_partial_exposed' in analyzer
-for marker in ('exposure_leaves_card_path','!exposure_leaves_card_path(g,group_size,indices)',
+for marker in ('seat_call_fits','card_lines_for_exposures','open_call_window',
                'static void resolve_discard_claims','finish_mahjongg_for_seat',
                'ai_discard_after_exposure','ai_exchange_exposed_jokers',
                '#define PASS_RIGHT_OFFSET  1','#define PASS_LEFT_OFFSET   3'):
@@ -39,6 +39,15 @@ assert "NITROFSDIR" not in makefile
 # DS-only ROM target (plain NDS header) so DS-mode emulators never ask for a DSi NAND.
 assert "ds-only: $(ROM)" in makefile and "-h 0x200" in makefile
 assert "GAME_ICON\t:= icon.png" in makefile
+# One version everywhere: VERSION file, source/version.h, Makefile subtitle,
+# the newest CHANGELOG entry (the workflow names the ROMs from VERSION).
+version=open(os.path.join(root,"VERSION"),encoding="utf-8").read().strip()
+assert version.startswith("v") and version[1:].isdigit(), version
+assert f'#define MAHJDS_VERSION "{version}"' in open(os.path.join(root,"source","version.h"),encoding="utf-8").read(), \
+    "source/version.h must match VERSION"
+assert "VERSION\t\t:= $(strip $(shell cat VERSION))" in makefile and "$(VERSION)" in makefile
+changelog=open(os.path.join(root,"CHANGELOG.md"),encoding="utf-8").read()
+assert changelog.split("\n## ")[1].startswith(version + " "), "CHANGELOG must start with " + version
 # Icon: 32x32 palette PNG with at most 16 colours (DS banner limit). Parsed
 # without Pillow because GitHub's runner does not have it.
 import struct
@@ -60,7 +69,8 @@ workflow=open(os.path.join(root,".github","workflows","build-nds.yml"),encoding=
 # The workflow lives in the hidden .github folder, which is easy to miss when
 # uploading through the GitHub website, so problems here are notes only.
 missing=[n for n in ("workflow_dispatch:","skylyrac/blocksds:","actions/checkout@v6",
-         "actions/upload-artifact@v6","sh tests/run_host_tests.sh","test -s MahjDS.nds") if n not in workflow]
+         "actions/upload-artifact@v6","sh tests/run_host_tests.sh","test -s MahjDS.nds",
+         "MahjDS-$MAHJDS_VERSION.nds") if n not in workflow]
 if missing:
     print("NOTE (not an error): .github/workflows/build-nds.yml looks out of date (missing: "
           + ", ".join(missing) + "). Paste the copy from BUILD_ON_GITHUB.md into it on GitHub.")
@@ -87,8 +97,14 @@ cc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-
   -o "$TMP/mahjds_host"
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
   "$TMP/mahjds_host"
-# Pixel-art tiles: the committed C data must match the generator.
+# Pixel-art tiles and music: the committed C data must match the generators.
 python3 "$ROOT/tools/build_tile_art.py" --check
+python3 "$ROOT/tools/build_music.py" --check
+# Music engine: song data, timing, loops, drums, theme songs, Music on/off.
+cc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"$ROOT/tests/stubs" -I"$ROOT/source" "$ROOT/tests/test_music.c" \
+  $(ls "$ROOT"/source/*.c | grep -v '/main.c$') "$ROOT/tests/stubs/nds_stub.c" -o "$TMP/test_music"
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$TMP/test_music"
 # Every screen, in every phase, must fit the 32 x 23 text area.
 cc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"$ROOT/tests/stubs" -I"$ROOT/source" "$ROOT/tests/test_render.c" \

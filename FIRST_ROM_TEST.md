@@ -1,28 +1,34 @@
-# Mahj DS — ROM test checklist (v28: calling discards)
+# Mahj DS — ROM test checklist (v29)
 
-Use `MahjDS.nds` (DS-only) in DraStic, RetroArch and on a DS / DS Lite.
+GitHub now names the ROM after the version: use `MahjDS-v29.nds` (DS-only) in
+DraStic, RetroArch and on a DS / DS Lite (`MahjDS-v29-DSi.nds` is for DSi/3DS).
 
-**Single player**
-- [ ] Keep pairs in your rack: when an opponent discards a tile you hold a
-      pair of, "CALL THE DISCARD?" comes up. The top screen lists the card
-      lines the group fits (starred lines have a *).
-- [ ] Y calls it: the group appears with your exposures on the top screen
-      and you discard. Play then goes to the player on your right.
-- [ ] B lets it go; L/R change Pung/Kong/Quint (the fitting lines update).
-- [ ] With one matching tile and a Joker, the offer says "passing in 2"
-      and goes away by itself. "Joker calls: OFF" in the menu stops these.
-- [ ] Computers sometimes call: the message says who called what.
+**Version**
+- [ ] The title screen (bottom right of the top screen) and the main menu
+      (top right) show `v29`. DraStic's game list shows "American Mah Jongg v29".
 
-**Pass and play (2 players)**
-- [ ] After each discard, "ANYONE CALLING?" shows the tile and a button per
-      person for about 2.5 seconds. B: no calls skips it.
-- [ ] Tap your name: the DS is handed to you, you see your rack and can call.
-- [ ] If you tapped but can't call it, the message says so and play goes on.
+**Music**
+- [ ] Music plays on the title screen (Parlor Breeze). The menu line says
+      "Music: ON  Parlor Breeze".
+- [ ] Change THEME to Sakura Sunset, Sky Hopper, Meadow Route, Forest Quest:
+      the song changes with each, and the menu names it.
+- [ ] Music: OFF (A, L/R or tap) stops it at once; ON starts it again.
+- [ ] During a hand the theme's song keeps looping without gaps or clicks.
+- [ ] Is it too loud or too quiet next to DraStic's other sounds? Are any
+      notes clearly out of tune or in the wrong octave?
 
-**Also check**
-- [ ] After a hand: both buttons show (START: next hand, B: menu).
-- [ ] Courtesy / second-Charleston screens show A: OK, X: card, Y: check.
+**Deluxe themes**
+- [ ] Sky Hopper, Meadow Route and Forest Quest show their painted scenes on
+      both screens: on the title screen, the table and the card (dimmed).
+- [ ] All text sits on its dark panels and is easy to read.
+- [ ] Switching between deluxe themes (or Shuffle) shows no garbage tiles.
+
+**The card (X)**
+- [ ] It opens on the section of the line you were on, e.g. "< 2026 >".
+- [ ] R goes to the next section (2468), L back; the last section wraps to the
+      first. Up/Down stay inside the section and scroll long ones.
+- [ ] Lines are spread out and readable; stars (SELECT) still work.
 
 **Report back**
-- Do calls come up often enough / too often? Is 2.5 s right for the call
-  window and for Joker calls?
+- Which deluxe theme do you like best? Anything you'd change in a scene?
+- How does the music sound on your device (volume, tempo, favourite song)?

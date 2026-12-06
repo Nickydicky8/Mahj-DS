@@ -7,6 +7,7 @@
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
+typedef int8_t s8;
 #define RGB15(r,g,b) ((u16)((r) | ((g) << 5) | ((b) << 10)))
 extern u16 BG_PALETTE[256];
 extern u16 BG_PALETTE_SUB[256];
@@ -67,4 +68,16 @@ u32 keysDown(void);
 u32 keysHeld(void);
 void touchRead(touchPosition *t);
 void swiWaitForVBlank(void);
+/* Sound (libnds sound.h). The stub checks every argument and keeps the state
+   of the 16 channels for the tests (stub_sound_*). */
+typedef enum { SoundFormat_16Bit = 1, SoundFormat_8Bit = 0, SoundFormat_PSG = 3, SoundFormat_ADPCM = 2 } SoundFormat;
+void soundEnable(void);
+int soundPlaySampleChannel(int channel, const void *data, SoundFormat format, u32 dataSize, u16 freq,
+                           u8 volume, u8 pan, bool loop, u16 loopPoint);
+void soundSetVolume(int soundId, u8 volume);
+void soundSetFreq(int soundId, u16 freq);
+void soundKill(int soundId);
+typedef struct { int playing; const void *data; u32 bytes; u16 rate; u8 volume, pan; } StubSoundChannel;
+extern StubSoundChannel stub_sound[16];
+extern int stub_sound_enabled, stub_sound_messages, stub_sound_starts;
 #endif

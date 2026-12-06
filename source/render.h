@@ -31,10 +31,10 @@
 #define TOP_STATUS_ROW     20
 #define TOP_STAR_ROW       21   /* rows 21-23 */
 
-/* Card list (top screen): lines per page, each a strip row plus a rule row
-   from CARD_LIST_ROW0. */
-#define CARD_PAGE_SIZE 9
-#define CARD_LIST_ROW0 2
+/* Card (top screen): one section at a time; each line takes 3 rows (strip,
+   rule, space) from CARD_LIST_ROW0; longer sections scroll. */
+#define CARD_LINES_SHOWN 6
+#define CARD_LIST_ROW0   3
 
 void render_init(void);
 void render_game(const GameState *game);
@@ -45,6 +45,7 @@ void render_title(const TitleMenu *menu);
    and sets *key to the button's key (KEY_A, KEY_X ...), and lights it up. */
 int render_button_at(int px, int py, u32 *key);
 int render_button_count(void);
+unsigned long render_buttons_dropped(void);   /* for tests: must stay 0 */
 
 /* The text last drawn for the top (0) or bottom (1) screen; used by tests. */
 struct TextScreen;

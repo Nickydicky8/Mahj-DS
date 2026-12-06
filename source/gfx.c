@@ -6,7 +6,7 @@
 #define MAP_BASE_TILES 30   /* BG1 tile map at 60 KB   (the console uses 31) */
 #define MAP_BASE_FELT  29   /* BG2 felt map at 58 KB                         */
 #define TILE_BASE      1    /* BG1 cells at 16 KB (the console font uses 0)      */
-#define TILE_BASE_BACK 4    /* BG2 cells at 64 KB: felt patterns + painted scene */
+#define TILE_BASE_BACK 4    /* BG2 cells at 64 KB: felt patterns, then a painted scene */
 #define PAL_FELT_TOP    4
 #define PAL_FELT_BOTTOM 5
 
@@ -14,6 +14,7 @@ static u16 want[2][MAP_ENTRIES];
 static u16 shown[2][MAP_ENTRIES];
 static int bg_tiles[2] = {-1, -1};
 static int bg_felt[2] = {-1, -1};
+static int loaded_scene[2] = {-1, -1};   /* scene whose cells are in BG2 video memory */
 static int current_theme = 0;
 /* Touch-screen sprites: button pieces and the tile being dragged. */
 #define SPRITE_MAX 128
@@ -32,8 +33,7 @@ static void vram_copy16(u16 *dst, const u16 *src, int count) {
     for (i = 0; i < count; ++i) d[i] = src[i];
 }
 
-static void load_screen(int screen, const u32 *cells, int cell_count,
-                        const u32 *back_cells, int back_count) {
+static void load_screen(int screen, const u32 *cells, int cell_count) {
     int bg, felt;
     if (screen == GFX_TOP) {
         bg = bgInit(1, BgType_Text4bpp, BgSize_T_256x256, MAP_BASE_TILES, TILE_BASE);
@@ -45,7 +45,8 @@ static void load_screen(int screen, const u32 *cells, int cell_count,
     bgSetPriority(bg, 1);
     bgSetPriority(felt, 2);
     vram_copy16(bgGetGfxPtr(bg), (const u16 *)cells, cell_count * 16);
-    vram_copy16(bgGetGfxPtr(felt), (const u16 *)back_cells, back_count * 16);
+    vram_copy16(bgGetGfxPtr(felt), (const u16 *)tileart_bg_lead, TILEART_BG_LEAD_CELLS * 16);
+    loaded_scene[screen] = -1;
     memset(want[screen], 0, sizeof want[screen]);
     memset(shown[screen], 0, sizeof shown[screen]);
     vram_copy16(bgGetMapPtr(bg), shown[screen], MAP_ENTRIES);
@@ -67,8 +68,8 @@ static void init_sprites(void) {
 }
 
 void gfx_init(int theme) {
-    load_screen(GFX_TOP, tileart_small, TILEART_SMALL_CELLS, tileart_bg_top, TILEART_BG_TOP_CELLS);
-    load_screen(GFX_BOTTOM, tileart_big, TILEART_BIG_CELLS, tileart_bg_bottom, TILEART_BG_BOTTOM_CELLS);
+    load_screen(GFX_TOP, tileart_small, TILEART_SMALL_CELLS);
+    load_screen(GFX_BOTTOM, tileart_big, TILEART_BIG_CELLS);
     init_sprites();
     gfx_set_theme(theme);
 }
@@ -78,21 +79,31 @@ u16 gfx_dim_colour(u16 c) {
     return (u16)(((c & 0x739C) >> 2) + ((c & 0x6318) >> 3));
 }
 
-/* Back layer of one screen: the felt pattern, or for the deluxe theme its
-   painted scene (top screen: with or without text panels, dimmed behind the
-   card list). Rewrites that screen's scene palette banks and back-layer map. */
+/* Back layer of one screen: the felt pattern, or for a deluxe theme its
+   painted scene (top screen: with the table's or the title's text panels, or
+   none and dimmed behind the card and setup screens). Rewrites that screen's
+   scene palette banks and back-layer map; when the theme brings a different
+   scene, its cells (up to 32 KB) are copied in first, behind a blank map. */
 static void load_back(int screen) {
     static u16 back_map[MAP_ENTRIES];
     u16 *pal = screen == GFX_TOP ? BG_PALETTE : BG_PALETTE_SUB;
     int felt_pal = screen == GFX_TOP ? PAL_FELT_TOP : PAL_FELT_BOTTOM;
-    int i;
-    if (tileart_theme_scene[current_theme]) {
-        const u16 *scene_pal = screen == GFX_TOP ? tileart_scene_top_palette : tileart_scene_bottom_palette;
-        const u16 *map = screen == GFX_BOTTOM ? tileart_scene_bottom
-                       : scene_view == GFX_SCENE_GAME ? tileart_scene_top_game : tileart_scene_top_plain;
+    int scene = tileart_theme_scene[current_theme] - 1, i;
+    if (scene >= 0 && scene < TILEART_SCENE_COUNT) {
+        const TileArtScene *sc = &tileart_scene[scene];
+        int view = scene_view == GFX_SCENE_GAME ? TILEART_SCENE_MAP_GAME
+                 : scene_view == GFX_SCENE_TITLE ? TILEART_SCENE_MAP_TITLE : TILEART_SCENE_MAP_PLAIN;
+        const u16 *map = screen == GFX_BOTTOM ? sc->bottom_map : sc->top_map[view];
         int dim = screen == GFX_TOP && scene_view == GFX_SCENE_DIM;
+        if (bg_felt[screen] >= 0 && loaded_scene[screen] != scene) {
+            memset(back_map, 0, sizeof back_map);
+            vram_copy16(bgGetMapPtr(bg_felt[screen]), back_map, MAP_ENTRIES);
+            vram_copy16(bgGetGfxPtr(bg_felt[screen]) + TILEART_SCENE_CELL_BASE * 16,
+                        (const u16 *)sc->cells[screen], sc->cell_count[screen] * 16);
+            loaded_scene[screen] = scene;
+        }
         for (i = 0; i < TILEART_SCENE_BANK_COUNT * 14; ++i) {
-            u16 c = scene_pal[i];
+            u16 c = sc->palette[screen][i];
             if (dim) c = gfx_dim_colour(c);
             pal[(TILEART_SCENE_BANK_FIRST + i / 14) * 16 + 1 + i % 14] = c;
         }
@@ -144,7 +155,10 @@ void gfx_scene_view(int view) {
     if (tileart_theme_scene[current_theme]) load_back(GFX_TOP);
 }
 
-int gfx_theme_is_deluxe(void) { return tileart_theme_scene[current_theme]; }
+int gfx_theme_is_deluxe(void) { return tileart_theme_scene[current_theme] != 0; }
+int gfx_theme_scene(int theme) {
+    return (theme >= 0 && theme < TILEART_THEME_COUNT) ? tileart_theme_scene[theme] : 0;
+}
 
 void gfx_icon(GfxScreen screen, int col, int row, int icon) {
     int x, y, base = (screen == GFX_TOP ? TILEART_SMALL_ICON_BASE : TILEART_BIG_ICON_BASE) + icon * 6;
@@ -293,6 +307,9 @@ void gfx_ledge(int row, int col0, int col1, int arrow_col) {
 const u16 *gfx_debug_map(GfxScreen screen) { return want[screen]; }
 const u16 *gfx_debug_back_map(GfxScreen screen) {
     return bg_felt[screen] >= 0 ? bgGetMapPtr(bg_felt[screen]) : 0;
+}
+const u16 *gfx_debug_back_cells(GfxScreen screen) {
+    return bg_felt[screen] >= 0 ? bgGetGfxPtr(bg_felt[screen]) : 0;
 }
 int gfx_debug_cell_count(GfxScreen screen) {
     return screen == GFX_TOP ? TILEART_SMALL_CELLS : TILEART_BIG_CELLS;
