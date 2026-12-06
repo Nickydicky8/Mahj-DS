@@ -5,10 +5,10 @@ Android emulators such as DraStic. Play alone against three computer players,
 or with 2-4 people passing the DS around (pass and play), using the 2026 card.
 Written in C with BlocksDS (libnds).
 
-**Current version: v27** — pass and play for 2-4 people, 14 player icons, touch
-buttons, drag-to-rearrange, starred card lines on the table, the card's
-"-or-" lines shown as a/b; Sakura Sunset deluxe theme and 10 colour themes;
-DS-only and DSi ROMs.
+**Current version: v28** — calling discards by the card rules (with the lines
+each call fits), a call window for pass and play; pass and play for 2-4
+people, 14 player icons, touch buttons, drag-to-rearrange, starred card lines;
+11 themes; DS-only and DSi ROMs.
 
 ## Status
 
@@ -50,7 +50,8 @@ DS-only and DSi ROMs.
 | Your draw | A draws from the wall |
 | Your discard | Tap or D-pad to choose; A discards; SELECT starts a Joker exchange |
 | Joker exchange | L/R choose an exposure, X choose a Joker, tap/D-pad your matching tile, A exchange, B exit |
-| Opponent discards a tile you can use | Mah Jongg: Y claims, B passes. Exposure: L/R group size, mark tiles with A or tap, Y calls, B passes |
+| A discard you can call | The top screen shows the card lines the group fits. Y calls it (your matching tiles first, then Jokers), B lets it go; L/R make the group smaller/bigger, A or a tap picks tiles yourself. Mah Jongg tile: Y declares. A call that needs a Joker passes by itself after 2.5 s. |
+| Pass and play: ANYONE CALLING? | Tap your name within 2.5 s to call the tile; the DS then goes to you. B: no calls. |
 | Any time | X opens the card on the top screen (Up/Down line, Left/Right or L/R page, A details, SELECT star/unstar, B close); Y hand check (A declares Mah Jongg when exact) |
 | Hand over | START deals a new hand; B returns to the main menu |
 

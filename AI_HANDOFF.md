@@ -1,4 +1,4 @@
-# AI handoff — Mahj DS (v27)
+# AI handoff — Mahj DS (v28)
 
 Read this first when continuing the project in a new session. Verify claims
 against the actual files; this note can lag the code.
@@ -17,7 +17,7 @@ against the actual files; this note can lag the code.
 - Repository: https://github.com/Nickydicky8/Mahj-DS (public; the user chose
   this and is fine with it). Do not add card scans or images back in.
 
-## 2. Status at v27
+## 2. Status at v28
 - Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
   optional second Charleston Left/Across/Right, blind passes on first Left and
   last Right only when `blind_pass_enabled` (menu option, default OFF - the
@@ -41,6 +41,17 @@ against the actual files; this note can lag the code.
   drive turns: computers play ai_turns_remaining seats, then the next person
   draws. Player 1 = South, then West, North, East (TITLE_PLAYER_SEAT).
   player_icon/player_number per seat; AI icons random per match (main.c).
+- Calling (v28): human_call_option() offers a call when the exposed group
+  (with earlier exposures) fits an open line - card_lines_for_exposures() in
+  card_analyzer.c (pattern-level; concealed rows excluded). Joker calls (one
+  matching tile) get claim_timer = GAME_JOKER_CALL_FRAMES and pass by
+  themselves (game_tick, called every frame from main.c); no_joker_calls
+  turns them off. game_claim_confirm() fills unchosen tiles (naturals, then
+  Jokers). Computers call when strict-path OR fit score >= AI_CALL_SCORE (11).
+  Pass and play: open_call_window() after each discard; game_call(seat) from
+  touch buttons (GAME_CALL_KEY); close_call_window() -> scan_claims() only
+  offers to people in `callers`. Rules summary is in the comment above
+  seat_call_fits() in game.c.
 - Card lines (v27): card_line_get() = 72 printed lines (rows with -or- are
   a/b); typed_card_index indexes lines. Stars: starred[seat][3] (line+1).
 - Touch: render.c builds touch buttons each frame (BUTTONS macro, sprites via
@@ -165,7 +176,7 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
 ## 8. Plan
 1. **Pixel graphics:** v24 tiles, v25 title screen + 10 themes, v26 deluxe
    theme + colour card on top. Next: user
-   screenshots of v27 (pass and play, buttons, dragging, stars); then
+   feedback on v28 calling (frequency, timers); then
    scoring/payments, saved settings (theme, players, icons, stars), sound.
 2. **Full game loop:** scoring and payments (section 5), wall game, East
    rotation, running scores, end-of-hand summary and next-hand flow.

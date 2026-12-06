@@ -1,40 +1,28 @@
-# Mahj DS — ROM test checklist (v27: pass and play, icons, touch)
+# Mahj DS — ROM test checklist (v28: calling discards)
 
 Use `MahjDS.nds` (DS-only) in DraStic, RetroArch and on a DS / DS Lite.
-`MahjDS-DSi.nds` is only for DSi / 3DS.
 
-**Setup**
-- [ ] START GAME asks how many players (1-4). Tap or D-pad + A.
-- [ ] Each person picks an icon from 14 (7 people, 7 animals). Icons taken by
-      an earlier player show "P1" instead and cannot be picked.
-- [ ] In the game, every player's band on the top screen shows their icon;
-      the computer players' icons change from match to match.
+**Single player**
+- [ ] Keep pairs in your rack: when an opponent discards a tile you hold a
+      pair of, "CALL THE DISCARD?" comes up. The top screen lists the card
+      lines the group fits (starred lines have a *).
+- [ ] Y calls it: the group appears with your exposures on the top screen
+      and you discard. Play then goes to the player on your right.
+- [ ] B lets it go; L/R change Pung/Kong/Quint (the fitting lines update).
+- [ ] With one matching tile and a Joker, the offer says "passing in 2"
+      and goes away by itself. "Joker calls: OFF" in the menu stops these.
+- [ ] Computers sometimes call: the message says who called what.
 
-**Pass and play (try 2 players)**
-- [ ] When it is the other person's turn (or their Charleston pass), the
-      rack is hidden and the screen says "PASS THE DS TO PLAYER 2 - WEST".
-      Pressing A (or the button) shows their rack.
-- [ ] The top screen shows the table from the point of view of the player
-      holding the DS (their band at the bottom).
-- [ ] Charleston: each person chooses; the pass happens after the last one.
+**Pass and play (2 players)**
+- [ ] After each discard, "ANYONE CALLING?" shows the tile and a button per
+      person for about 2.5 seconds. B: no calls skips it.
+- [ ] Tap your name: the DS is handed to you, you see your rack and can call.
+- [ ] If you tapped but can't call it, the message says so and play goes on.
 
-**Touch**
-- [ ] The buttons at the bottom (A: discard, X: card ...) work when tapped,
-      and the real buttons still work.
-- [ ] Drag a tile with the stylus: it follows the stylus, the others make
-      room, and it lands where you let go. A quick tap still selects a tile.
-
-**The card (X)**
-- [ ] Line 5 shows as 5a (one suit) and 5b (two suits); the same for every
-      line printed with "-or-".
-- [ ] A long rule (e.g. line 7) scrolls on the selected line.
-- [ ] SELECT stars a line (up to 3). Close the card: the starred lines show
-      at the bottom of the top screen during play.
-
-**Look**
-- [ ] Text no longer touches the top/left edges or panel borders.
-- [ ] Is the text readable on the buttons in every theme?
+**Also check**
+- [ ] After a hand: both buttons show (START: next hand, B: menu).
+- [ ] Courtesy / second-Charleston screens show A: OK, X: card, Y: check.
 
 **Report back**
-- Screenshots (pass-and-play handoff, the buttons, starred lines), and
-  anything that does not respond to touch.
+- Do calls come up often enough / too often? Is 2.5 s right for the call
+  window and for Joker calls?

@@ -1,0 +1,6 @@
+build/
+*.nds
+*.elf
+*.map
+MahjDS-download/
+__pycache__/

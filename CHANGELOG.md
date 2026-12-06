@@ -1,5 +1,42 @@
 # Changelog
 
+## v28 — calling discards (2026-12-06)
+
+The rules (NMJL): a discard may be called for a Pung, Kong, Quint or Sextet
+that is exposed at once, or for the tile that completes Mah Jongg (which may
+also make a pair or single). Only open (X) hands can call for an exposure,
+never for a pair; a discarded Joker can't be called. Mah Jongg beats an
+exposure; otherwise the player next in turn wins. The caller exposes,
+discards, and play continues to the caller's right. The chance ends when the
+next player draws.
+
+- **Calls are now offered by the real rule**: the exposed group (with any
+  earlier exposures) must fit an open line on the card. Before, the game only
+  offered a call when your whole rack already fitted a hand, so calls almost
+  never came up. A single-player test run now sees about 2 pair calls and 7
+  Joker calls offered per hand.
+- The call prompt shows which card lines the group fits on the top screen
+  ("Fits 5a *19b 32 ..."; * = starred), the group (PUNG of 5B) and buttons
+  Y: call it / B: let it go / L: fewer / R: more / A: tiles. Y alone calls:
+  it uses your matching tiles first, then Jokers. L/R update the fitting lines.
+- A call that needs a Joker (one matching tile + Joker) passes by itself after
+  2.5 seconds, like a real table moving on; a pair or a Mah Jongg tile waits
+  for you. New menu option "Joker calls: ASK / OFF".
+- When you let a tile go, the players after you can still call it.
+- Computers call more often too: when the group fits a card line that already
+  uses nearly all their tiles. The table says who called what
+  ("WEST called 5B for a Pung").
+- **Pass and play**: after every discard an "ANYONE CALLING?" window (2.5 s)
+  shows the tile and a button for each person (except the one who discarded
+  it). Tap your name to call, like calling out at a table; nobody's tiles are
+  shown, so nobody learns who could have called. The caller then gets the DS,
+  sees their rack and calls (or lets it go). Several callers: Mah Jongg first,
+  then the next in turn. B: no calls ends the window early.
+- Fixes: three button rows were too wide and lost their last button (Y: check
+  on the courtesy / second-Charleston screens, B: menu after a hand). A test
+  now fails if any button doesn't fit. The bottom screen no longer shows the
+  tile count over long prompts (it is on the top screen).
+
 ## v27 — pass and play, player icons, touch buttons, stars (2026-12-05)
 
 Card
