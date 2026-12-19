@@ -1,5 +1,35 @@
 # Changelog
 
+## v30 — Record, call time, card-view sorting, two café themes (2026-12-18)
+
+Playing
+- **Rearrange while the card is open**: with the 2026 card on the top screen,
+  the rack on the touch screen can be dragged with the stylus, and START (or
+  the new "START: sort" button) sorts it.
+- **Call time** replaces "Joker calls" in the menu: 3 sec, 5 sec (default),
+  8 sec, 12 sec or Wait for me. It sets how long a Joker call offer waits
+  before passing, and how long the pass and play "anyone calling?" window
+  stays open. The old fixed time was 2.5 sec. Joker calls are now always
+  offered (the option to turn them off is gone).
+- **The discard cursor stays put** between turns (it used to jump back to the
+  first tile after every discard and draw). After a claim it stays inside the
+  rack.
+
+Record
+- New **RECORD** line in the main menu: hands played, wins (from the wall /
+  from a discard), losses, wall games, best and average hand, a list of the
+  card lines you have won and how often, and your last 20 results. Single
+  player hands only; pass and play hands are not counted.
+- Saved in `MahjDS-record.dat` next to the game, on whatever SD card or SD
+  image the system gives the game (flashcart SD, DSi SD, melonDS/DeSmuME SD
+  folder). The file has a checksum; a damaged file is ignored. Where there is
+  no card (for example DraStic without a DLDI image) the Record is kept while
+  the game runs and the screen says "NOT SAVED". SELECT twice erases it.
+
+Two new deluxe themes (16 themes in all, each with its own song)
+- **Espresso Cappuccino**: a café window scene with dark espresso browns,
+  cream foam and latte art. **Matcha**: a calm green tea house.
+
 ## v29 — card sections, versioned ROMs, new deluxe themes, music (2026-12-06)
 
 Card

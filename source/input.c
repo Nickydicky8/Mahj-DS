@@ -37,13 +37,14 @@ static int nearest_slot(const GameState *g, int x, int y) {
 static struct { int active, from, start_x, start_y, x, y, moved; } drag;
 
 static int rack_touch_allowed(const GameState *g) {
-    return g->view_mode == VIEW_RACK && !g->handoff && g->phase != PHASE_HAND_WON &&
+    return (g->view_mode == VIEW_RACK || g->view_mode == VIEW_TYPED_CARD) && !g->handoff && g->phase != PHASE_HAND_WON &&
            g->phase != PHASE_HAND_OVER;
 }
 
 /* A tap on rack tile `index` (what a touch did before dragging existed). */
 static void tap_tile(GameState *game, int index) {
     if (index < 0 || index >= game->rack_count) return;
+    if (game->view_mode == VIEW_TYPED_CARD) { game_select_tile(game, index); return; }
     switch (game->phase) {
     case PHASE_CHARLESTON_RIGHT: case PHASE_CHARLESTON_ACROSS: case PHASE_CHARLESTON_LEFT:
     case PHASE_COURTESY_SELECT: case PHASE_SECOND_LEFT: case PHASE_SECOND_ACROSS: case PHASE_SECOND_RIGHT:
@@ -121,7 +122,7 @@ int input_update(GameState *game) {
     }
 
     /* START sorts the rack at any time during a hand (new hand when it ends). */
-    if ((down & KEY_START) && game->view_mode == VIEW_RACK &&
+    if ((down & KEY_START) && (game->view_mode == VIEW_RACK || game->view_mode == VIEW_TYPED_CARD) &&
         game->phase != PHASE_HAND_OVER && game->phase != PHASE_HAND_WON &&
         game->phase != PHASE_CLAIM_WINDOW) {
         game_sort_rack(game);

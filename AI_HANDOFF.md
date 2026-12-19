@@ -1,4 +1,4 @@
-# AI handoff — Mahj DS (v29)
+# AI handoff — Mahj DS (v30)
 
 Read this first when continuing the project in a new session. Verify claims
 against the actual files; this note can lag the code.
@@ -17,7 +17,7 @@ against the actual files; this note can lag the code.
 - Repository: https://github.com/Nickydicky8/Mahj-DS (public; the user chose
   this and is fine with it). Do not add card scans or images back in.
 
-## 2. Status at v29
+## 2. Status at v30
 - Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
   optional second Charleston Left/Across/Right, blind passes on first Left and
   last Right only when `blind_pass_enabled` (menu option, default OFF - the
@@ -29,11 +29,33 @@ against the actual files; this note can lag the code.
 - Card: all 55 rows / 73 alternatives enabled, 1,589 concrete patterns.
 - Display: text consoles over pixel-art tile and felt layers (gfx.c). The app
   opens on a title screen / main menu (title.c, render_title): START GAME,
-  THEME (14 themes or Shuffle = new theme each hand), Blind pass ON/OFF,
-  Joker calls ASK/OFF, Music ON/OFF (TITLE_ROW_* in title.h).
-  B after a hand returns to the menu. Settings are not saved yet.
-- Version (v29): `VERSION` file -> Makefile GAME_SUBTITLE ("American Mah
-  Jongg v29"), the workflow's ROM names (MahjDS-$MAHJDS_VERSION.nds,
+  THEME (16 themes or Shuffle = new theme each hand), Blind pass ON/OFF,
+  Call time (3/5/8/12 sec/Wait; title_call_frames()), Music ON/OFF, RECORD
+  (TITLE_ROW_* in title.h; hint line on TITLE_ROW_HINT).
+  B after a hand returns to the menu. Menu settings are not saved yet.
+- Call time (v30): GameState.call_frames (0 = wait) is set from the menu in
+  seat_players(); it is the Joker-offer claim_timer (u16) and the pass and
+  play call_window (0 -> GAME_CALL_WAIT_FRAMES). The Joker calls option was
+  removed: Joker offers are always on.
+- Discard cursor (v30): keep_cursor() in game.c keeps `selected` between
+  turns (clamped to the rack).
+- Card view (v30): VIEW_TYPED_CARD keeps the rack live: stylus drag and
+  START sort work (input.c rack_touch_allowed, tap_tile only selects there).
+- Record (v30): source/record.c. Single player hands only (game_human_count
+  == 1). main.c calls record_note_game() every frame; it counts a hand once
+  (GameState.hand_recorded) when phase is HAND_WON/HAND_OVER, using
+  winner_seat, win_by_discard, winning_hand_id + winning_alt -> card line.
+  File "MahjDS-record.dat" (relative path; libnds fatInitDefault() sets the
+  working directory), 20-result history, per-card-line win counts, CRC-32,
+  tmp-file + rename. fatInitDefault() fails with no SD/DLDI (DraStic without
+  drastic_dldi.img): the Record then works in RAM and says NOT SAVED.
+  Tests stub fat.h (tests/stubs/fat_stub.c, temp working directory).
+  Record screen: TITLE_SCREEN_RECORD (title.c update_record, render.c
+  draw_record_*). The BlocksDS filesystem code is part of libnds: no -lfat.
+  NOT yet confirmed on real builds: the user should check the CI build and
+  whether saving works on their devices.
+- Version (v30): `VERSION` file -> Makefile GAME_SUBTITLE ("American Mah
+  Jongg v30"), the workflow's ROM names (MahjDS-$MAHJDS_VERSION.nds,
   -DSi.nds, artifact MahjDS-vNN-ROM) and `source/version.h` (MAHJDS_VERSION,
   shown on the title screen and menu). run_host_tests.sh checks VERSION,
   version.h, Makefile and the CHANGELOG head agree. Bump all for a release.
@@ -54,9 +76,8 @@ against the actual files; this note can lag the code.
 - Calling (v28): human_call_option() offers a call when the exposed group
   (with earlier exposures) fits an open line - card_lines_for_exposures() in
   card_analyzer.c (pattern-level; concealed rows excluded). Joker calls (one
-  matching tile) get claim_timer = GAME_JOKER_CALL_FRAMES and pass by
-  themselves (game_tick, called every frame from main.c); no_joker_calls
-  turns them off. game_claim_confirm() fills unchosen tiles (naturals, then
+  matching tile) get claim_timer = call_frames and pass by
+  themselves (game_tick, called every frame from main.c). game_claim_confirm() fills unchosen tiles (naturals, then
   Jokers). Computers call when strict-path OR fit score >= AI_CALL_SCORE (11).
   Pass and play: open_call_window() after each discard; game_call(seat) from
   touch buttons (GAME_CALL_KEY); close_call_window() -> scan_claims() only
@@ -103,10 +124,10 @@ against the actual files; this note can lag the code.
   soundSetFreq. music_update() runs once per frame in main.c; main calls
   music_play(title_song()) in the menu and music_song_for_theme(gfx_theme())
   in game; song index = gfx_theme_scene(theme) (0 = Parlor Breeze).
-  All five songs are original. `--wav DIR` renders previews on a PC.
+  All seven songs are original. `--wav DIR` renders previews on a PC.
   Untested on hardware: the user should confirm pitch and loudness.
 - Themes: `tools/themes.py` (Midnight Brass first = default, the user's
-  favourite; the four deluxe themes are last). A theme = palettes for banks 1-5, the console text colour
+  favourite; the six deluxe themes are last). A theme = palettes for banks 1-5, the console text colour
   (index 15 of every bank; the game prints no ANSI colour codes), backdrops
   and one of 9 felt patterns per screen. `gfx_set_theme()` rewrites those only.
 - User verdict: v23 "great, couldn't find bugs"; v24 tiles "look great".
@@ -216,8 +237,9 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
 ## 8. Plan
 1. **Pixel graphics:** v24 tiles, v25 title screen + 10 themes, v26 deluxe
    theme + colour card on top, v29 three more deluxe themes, card sections
-   and music. Next: user feedback on v29 (music pitch/volume on hardware,
-   scenes) and v28 calling (frequency, timers); then scoring/payments, saved
+   and music, v30 Record/call time/two café themes. Next: user feedback on
+   v30 (does the Record save on their devices?) and v29 music pitch/volume
+   on hardware; then scoring/payments, saved
    settings (theme, music, players, icons, stars), sound effects.
 2. **Full game loop:** scoring and payments (section 5), wall game, East
    rotation, running scores, end-of-hand summary and next-hand flow.
@@ -228,7 +250,7 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
    discards, felt). Still to do: pixel font, card browser with coloured
    suit groups, opponents' tile backs, touch buttons, hint mode.
 5. **Polish:** sound effects (tile clicks, calls; music exists since v29),
-   saved settings/stats (theme, music, blind pass),
+   saved settings (theme, music, blind pass; could reuse record.c's file code),
    real-hardware testing (flashcart, TWiLight Menu++).
 
 ## 9. Engineering rules

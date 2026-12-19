@@ -158,6 +158,37 @@ SONGS = [
          bass_octave=2, bass=["R.R.R.RRR.R.5.5."],
          harmony_octave=4, harmony=["1.3.2.3.1.3.2.3."],
          drums=["k.s.k.ssk.s.k.s."], fill="k.s.k.s.s.s.ssss"),
+    dict(key="espresso", name="Latte Hour", frames=10,
+         about="A relaxed café bossa in D minor for a cappuccino and a long chat.",
+         v_lead=("square25", 42, 28, 14, 60), v_harmony=("square12", 20, 0, 12, 40),
+         v_bass=("triangle", 72, 38, 14, 64), v_drums=("noise", 24, 0, 0, 84),
+         chords="Dm7 | G7 | Cmaj7 | Am7 | Dm7 | G7 | Em7 A7 | Dm7 |"
+                "Fmaj7 | Em7 | Dm7 | G7 | Cmaj7 | Am7 D7 | Gm7 C7 | Fmaj7 A7 |",
+         melody="F5:3 A5:1 D6:4 C6:2 A5:2 F5:4 | G5:2 B5:2 D6:3 B5:1 G5:4 r:4 |"
+                "E5:3 G5:1 C6:4 B5:2 G5:2 E5:4 | A5:2 C6:2 E6:4 D6:2 C6:2 A5:4 |"
+                "F5:3 A5:1 D6:4 E6:2 F6:2 D6:4 | D6:2 B5:2 G5:4 F5:2 G5:2 B5:4 |"
+                "G5:2 B5:2 E6:4 C#6:2 E6:2 A5:4 | D6:8 r:4 A5:2 C6:2 |"
+                "A5:3 C6:1 F6:4 E6:2 C6:2 A5:4 | G5:3 B5:1 E6:4 D6:2 B5:2 G5:4 |"
+                "F5:2 A5:2 D6:4 F6:4 E6:2 D6:2 | B5:4 D6:2 F6:2 E6:2 D6:2 B5:2 G5:2 |"
+                "E6:3 D6:1 C6:4 G5:4 E5:4 | C6:2 E6:2 A5:4 D6:2 F#6:2 A5:4 |"
+                "Bb5:2 D6:2 G6:4 E6:2 C6:2 G5:4 | A5:4 F5:2 A5:2 C6:4 r:4 |",
+         bass_octave=2, bass=["R..5..R.5..R..5."],
+         harmony_octave=4, harmony=["--3---2---3---2-"],
+         drums=["k..hs..hk..hs.h."], fill="k..hs..hk.k.s.ss"),
+
+    dict(key="matcha", name="Matcha Morning", frames=12,
+         about="A slow, calm morning piece on a pentatonic scale for the tea house.",
+         v_lead=("triangle", 66, 38, 6, 64), v_harmony=("square12", 18, 0, 12, 36),
+         v_bass=("triangle", 60, 40, 6, 64), v_drums=("noise", 18, 0, 0, 90),
+         chords="Cmaj7 | Am7 | Fmaj7 | Gsus4 G | Cmaj7 | Em7 | Fmaj7 | G6 |"
+                "Am7 | Em7 | Fmaj7 | G | Am7 | Dm7 | Fmaj7 G | Cmaj7 |",
+         melody="E5:6 G5:2 A5:4 G5:4 | E5:4 C5:4 A4:4 C5:4 | A5:6 G5:2 E5:4 C5:4 | D5:4 G5:4 B5:4 D6:4 |"
+                "E5:6 G5:2 C6:4 B5:4 | G5:4 B5:4 E6:6 D6:2 | C6:4 A5:4 G5:4 F5:4 | E5:4 D5:4 G5:8 |"
+                "C6:6 B5:2 A5:4 E5:4 | E5:4 G5:4 B5:6 A5:2 | A5:4 C6:4 E6:4 C6:4 | D6:6 B5:2 G5:8 |"
+                "A5:4 C6:4 E6:4 D6:4 | F5:4 A5:4 D6:4 C6:4 | A5:4 C6:4 B5:4 D6:4 | E6:6 D6:2 C6:8 |",
+         bass_octave=2, bass=["R.......5......."],
+         harmony_octave=3, harmony=["1.3.4.3.1.3.4.3."],
+         drums=["k.......h.......", "k.......h...h..."], fill="k.......h.h.h.h."),
 ]
 
 

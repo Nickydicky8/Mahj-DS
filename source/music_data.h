@@ -5,12 +5,14 @@
 #include <nds.h>
 
 #define MUSIC_TRACKS 4             /* 0 lead, 1 harmony, 2 bass, 3 drums */
-#define MUSIC_SONG_COUNT 5
+#define MUSIC_SONG_COUNT 7
 #define MUSIC_SONG_PARLOR   0   /* Parlor Breeze */
 #define MUSIC_SONG_SAKURA   1   /* Sakura Dusk */
 #define MUSIC_SONG_SKYHOP   2   /* Sky Hopper */
 #define MUSIC_SONG_MEADOW   3   /* Meadow Route */
 #define MUSIC_SONG_FOREST   4   /* Forest Quest */
+#define MUSIC_SONG_ESPRESSO 5   /* Latte Hour */
+#define MUSIC_SONG_MATCHA   6   /* Matcha Morning */
 
 /* Track bytes, one per 16th-note step: */
 #define MUSIC_HOLD     0           /* nothing new: the voice keeps sounding (or stays quiet) */

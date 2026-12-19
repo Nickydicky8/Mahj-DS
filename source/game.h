@@ -61,6 +61,7 @@ typedef struct {
     u8 winner_seat;
     u8 winning_points;
     char winning_hand_id[12];
+    u8 winning_alt;          /* pattern option of the winning card line */
     char winning_notation[32];
     u8 phase;
     u8 second_charleston;
@@ -84,10 +85,12 @@ typedef struct {
        passes by itself (0 = wait for the player). Pass and play: after each
        discard a call window lets anyone call (call_window frames left;
        callers = seats that tapped "call"). */
-    u8 claim_timer;
-    u8 no_joker_calls;       /* menu: don't offer calls that need a Joker */
-    u8 call_window;
+    u16 claim_timer;
+    u16 call_frames;         /* menu "Call time": frames to call a tile; 0 = wait for the player */
+    u16 call_window;
     u8 callers;
+    u8 win_by_discard;       /* the winning tile was another player's discard */
+    u8 hand_recorded;        /* this hand's result is already in the Record */
     char claim_fits[40];                    /* card lines the offered call fits */
     /* Stylus drag in the rack (display only): from = 0xFF when idle. */
     u8 drag_from, drag_to;
@@ -149,9 +152,12 @@ void game_tick(GameState *game);
 /* Pass and play call window: `seat` calls the discard / nobody calls. */
 void game_call(GameState *game, int seat);
 void game_call_window_done(GameState *game);
-#define GAME_CALL_WINDOW_FRAMES 150     /* 2.5 s for anyone to call */
+/* Call time (menu setting, GameState.call_frames): how long a Joker-call
+   offer waits before it passes, and how long the pass and play call window
+   stays open. 0 = no timer (wait for the player). */
+#define GAME_CALL_FRAMES_DEFAULT 300    /* 5 s */
+#define GAME_CALL_WAIT_FRAMES   0xFFFF  /* pass and play window with no timer (about 18 min) */
 #define GAME_CALL_AFTER_TAP     45      /* others still have 0.75 s after a call */
-#define GAME_JOKER_CALL_FRAMES  150     /* a Joker call offer waits 2.5 s */
 #define GAME_CALL_KEY(seat) (1u << (24 + (seat)))   /* touch "call" button of a seat */
 /* Stars: up to 3 card lines per player. Returns 1 if starred, 0 if
    unstarred, -1 if already 3 stars. */

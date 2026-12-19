@@ -270,7 +270,7 @@ void game_new_hand(GameState *g, u32 seed) {
     g->discard_count=0; g->hand_number++; g->current_player=0;
     g->second_charleston=0; g->courtesy_count=0; g->pass_selected_count=0;
     g->claim_window_open=0; g->claim_is_mahjongg=0; g->claim_selected_count=0; g->claim_group_size=3;
-    g->winner_seat=0; g->self_draw_win_ready=0; g->winning_points=0; g->winning_hand_id[0]='\0'; g->winning_notation[0]='\0';
+    g->winner_seat=0; g->self_draw_win_ready=0; g->win_by_discard=0; g->hand_recorded=0; g->winning_points=0; g->winning_hand_id[0]='\0'; g->winning_notation[0]='\0';
     g->ai_next_seat=2; g->ai_turns_remaining=0; g->exchange_mode=0;
     memset(g->exposure_count,0,sizeof(g->exposure_count));
     memset(g->exposures,0,sizeof(g->exposures));
@@ -280,6 +280,12 @@ void game_new_hand(GameState *g, u32 seed) {
         if (IS_HUMAN(g, seat)) tiles_sort(hand(g, seat), *hand_count(g, seat));
     if (multi(g)) set_player_status(g, "New hand. Pass 3 tiles RIGHT");
     else set_status(g,"New hand dealt. Pass 3 tiles RIGHT");
+}
+/* The discard cursor stays where it was between turns (v30); it only moves
+   back inside the rack when the rack got shorter. */
+static void keep_cursor(GameState *g) {
+    if (g->rack_count <= 0) g->selected = 0;
+    else if (g->selected >= g->rack_count) g->selected = (u8)(g->rack_count - 1);
 }
 void game_select_tile(GameState *g,int index) { if(index>=0 && index<g->rack_count) g->selected=index; }
 /* D-pad cursor: LEFT/RIGHT move one tile, UP/DOWN move one row of seven.
@@ -512,7 +518,7 @@ void game_draw_for_player(GameState *g) {
         g->rack[g->rack_count++]=g->wall[g->wall_pos++];
         g->self_draw_win_ready=1;
     }
-    g->phase=PHASE_PLAYER_DISCARD;g->selected=0;set_player_status(g,"Your turn: discard a tile");
+    g->phase=PHASE_PLAYER_DISCARD;keep_cursor(g);set_player_status(g,"Your turn: discard a tile");
 }
 void game_confirm_player_discard(GameState *g) {
     int i, me;
@@ -520,7 +526,7 @@ void game_confirm_player_discard(GameState *g) {
     me = GAME_VIEWER(g);
     push_discard(g,g->rack[g->selected],me);
     for(i=g->selected;i<g->rack_count-1;i++)g->rack[i]=g->rack[i+1];
-    --g->rack_count;g->selected=0;g->phase=PHASE_AI_TURN;g->current_player=(u8)me;
+    --g->rack_count;keep_cursor(g);g->phase=PHASE_AI_TURN;g->current_player=(u8)me;
     g->self_draw_win_ready=0;
     g->exchange_mode=0;
     queue_from(g, me + 1);
@@ -738,7 +744,6 @@ static int human_call_option(const GameState *g, int seat, Tile called, int *siz
         else if (same_face(rack[i], called)) ++naturals;
     }
     if (naturals < 1 || naturals + jokers < 2) return 0;
-    if (g->no_joker_calls && naturals < 2) return 0;
     for (size = 3; size <= 6; ++size) {
         CardFit fits[1];
         u8 trial[5];
@@ -838,6 +843,7 @@ static int finish_mahjongg_for_seat(GameState *g, int seat, const Tile *extra, i
     g->winner_seat=(u8)seat;
     g->winning_points=matches[0].points;
     snprintf(g->winning_hand_id,sizeof(g->winning_hand_id),"%s",matches[0].hand_id);
+    g->winning_alt=matches[0].alternative;
     snprintf(g->winning_notation,sizeof(g->winning_notation),"%s",matches[0].notation);
     g->claim_window_open=0; g->claim_is_mahjongg=0; g->self_draw_win_ready=0;
     g->claim_selected_count=0; g->exchange_mode=0; g->view_mode=VIEW_RACK;
@@ -1007,7 +1013,7 @@ static int open_call_window(GameState *g) {
     for (seat = 0; seat < PLAYER_COUNT; ++seat)
         if (IS_HUMAN(g, seat) && seat != g->claim_owner) break;
     if (seat == PLAYER_COUNT) return 0;
-    g->call_window = GAME_CALL_WINDOW_FRAMES;
+    g->call_window = g->call_frames ? g->call_frames : GAME_CALL_WAIT_FRAMES;
     g->callers = 0;
     return 1;
 }
@@ -1042,7 +1048,9 @@ static int finish_mahjongg(GameState *g, const Tile *extra, int extra_count) {
     g->winner_seat = GAME_VIEWER(g);
     g->winning_points = matches[0].points;
     snprintf(g->winning_hand_id, sizeof(g->winning_hand_id), "%s", matches[0].hand_id);
+    g->winning_alt = matches[0].alternative;
     snprintf(g->winning_notation, sizeof(g->winning_notation), "%s", matches[0].notation);
+    g->win_by_discard = (u8)!g->self_draw_win_ready;      /* a discard completed the hand */
     g->claim_window_open = 0;
     g->claim_is_mahjongg = 0;
     g->self_draw_win_ready = 0;
@@ -1142,9 +1150,9 @@ static int offer_claim(GameState *g, Tile tile, int owner_seat, int claimant_sea
     memset(g->claim_selected,0,sizeof(g->claim_selected));
     g->phase = PHASE_CLAIM_WINDOW;
     /* A call with only one matching tile (plus Jokers) passes by itself after
-       a few seconds unless taken - like a real table, where the next player
+       the menu's call time unless taken - like a real table, where the next player
        goes on. A pair, a Mah Jongg tile, or a pass-and-play call waits. */
-    g->claim_timer = (u8)((mahjongg_possible || strong || multi(g)) ? 0 : GAME_JOKER_CALL_FRAMES);
+    g->claim_timer = (mahjongg_possible || strong || multi(g)) ? 0 : g->call_frames;
     if (mahjongg_possible) {
         g->claim_fits[0] = '\0';
         set_player_status(g, "That tile completes your hand!");
@@ -1211,7 +1219,7 @@ int game_claim_discard(GameState *g, int group_size, const u8 *indices) {
     g->self_draw_win_ready = 0;
     g->phase = PHASE_PLAYER_DISCARD;
     g->current_player = GAME_VIEWER(g);
-    g->selected = 0;
+    keep_cursor(g);
     queue_from(g, GAME_VIEWER(g) + 1);
     set_player_status(g, "Called! Now discard a tile");
     return 1;

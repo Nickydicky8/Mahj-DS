@@ -114,6 +114,22 @@ _THEMES = [
       felt_top=((88,152,72),(64,120,56)), felt_bottom=((66,62,72),(50,48,56)), pattern_top="plain", pattern_bottom="plain",
       wood=((60,40,22),(112,76,40),(160,116,64),(232,196,104)), arrow=((232,196,104),(80,56,20)),
       text_top=(240,222,160), text_bottom=(240,226,180)),
+ dict(key="espresso", name="Espresso Cappuccino", deluxe=True, scene="espresso",
+      blurb="Deluxe: a café table from above - a cappuccino with latte-art heart, an espresso, a croissant and coffee beans on dark wood.",
+      tile=dict(OUT=(36,22,14), FACE=(252,244,228), SHADE=(226,208,182), SIDE=(208,170,130), BACK=(104,60,36), BACKDK=(62,34,20),
+                BLUE=(44,84,150), RED=(188,46,40), GREEN=(52,110,64), GREENDK=(32,76,42), NAVY=(48,30,22), PINK=(214,120,130), GOLD=(214,160,60), SKY=(150,180,210)),
+      cursor=((255,236,150),(238,204,100),(214,170,76)), lit=((236,228,206),(210,196,166),(180,164,134)),
+      felt_top=((78,48,30),(98,62,40)), felt_bottom=((56,33,21),(70,42,28)), pattern_top="plain", pattern_bottom="plain",
+      wood=((60,34,20),(110,66,38),(160,102,60),(214,158,98)), arrow=((244,228,196),(70,40,20)),
+      text_top=(250,236,208), text_bottom=(250,236,208)),
+ dict(key="matcha", name="Matcha", deluxe=True, scene="matcha",
+      blurb="Deluxe: a calm tea house from above - tatami mats, a bowl of whisked matcha, a bamboo whisk, a sweet and a shoji window.",
+      tile=dict(OUT=(28,36,24), FACE=(250,250,236), SHADE=(222,226,204), SIDE=(190,210,160), BACK=(86,122,60), BACKDK=(52,82,38),
+                BLUE=(40,90,150), RED=(196,60,70), GREEN=(46,128,60), GREENDK=(28,88,40), NAVY=(30,40,36), PINK=(236,150,170), GOLD=(214,176,64), SKY=(150,196,214)),
+      cursor=((255,240,150),(240,214,100),(214,182,76)), lit=((214,236,200),(176,214,160),(140,184,126)),
+      felt_top=((156,176,104),(136,158,86)), felt_bottom=((74,98,54),(62,84,46)), pattern_top="plain", pattern_bottom="plain",
+      wood=((50,38,24),(96,72,44),(150,118,72),(206,176,112)), arrow=((246,244,226),(50,70,40)),
+      text_top=(252,250,236), text_bottom=(250,248,232)),
 ]
 
 # Midnight Brass first (default), then the rest in their original order.

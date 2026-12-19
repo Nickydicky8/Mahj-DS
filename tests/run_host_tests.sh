@@ -105,6 +105,12 @@ cc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-
   -I"$ROOT/tests/stubs" -I"$ROOT/source" "$ROOT/tests/test_music.c" \
   $(ls "$ROOT"/source/*.c | grep -v '/main.c$') "$ROOT/tests/stubs/nds_stub.c" -o "$TMP/test_music"
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$TMP/test_music"
+# The Record: counting, file round trip, damaged files, no storage.
+cc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"$ROOT/tests/stubs" -I"$ROOT/source" "$ROOT/tests/test_record.c" "$ROOT/source/record.c" \
+  "$ROOT/source/game.c" "$ROOT/source/tiles.c" "$ROOT/source/card_analyzer.c" \
+  "$ROOT/source/card_catalog.c" "$ROOT/tests/stubs/fat_stub.c" -o "$TMP/test_record"
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$TMP/test_record"
 # Every screen, in every phase, must fit the 32 x 23 text area.
 cc -O1 -g -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"$ROOT/tests/stubs" -I"$ROOT/source" "$ROOT/tests/test_render.c" \

@@ -5,6 +5,7 @@
 #include "gfx.h"
 #include "input.h"
 #include "music.h"
+#include "record.h"
 #include "render.h"
 #include "tile_art.h"
 #include "title.h"
@@ -45,12 +46,13 @@ static void seat_players(GameState *game, const TitleMenu *menu, u32 seed) {
     }
     /* The blind pass is a single-player option. */
     game->blind_pass_enabled = (u8)(menu->blind_pass && menu->players == 1);
-    game->no_joker_calls = (u8)!menu->joker_calls;
+    game->call_frames = (u16)title_call_frames(menu);
 }
 
 int main(void) {
     static GameState game;
     TitleMenu menu;
+    static Record record;
     int in_menu = 1, ai_wait = 0, themed_hand = -1;
 
     /* Boot signal: colour both screens before anything else, so a white
@@ -63,6 +65,8 @@ int main(void) {
     render_init();
     music_init();
     title_init(&menu);
+    record_open(&record);             /* the saved results, if there is a card */
+    menu.record = &record;
 
     for (;;) {
         swiWaitForVBlank();
@@ -97,6 +101,7 @@ int main(void) {
 
         music_play(music_song_for_theme(gfx_theme()));   /* this hand's theme's song */
         game_tick(&game);                  /* call window and call-offer clocks */
+        record_note_game(&record, &game);  /* a finished single-player hand is saved */
 
         /* Pace the computer players: one turn every AI_TURN_FRAMES frames
            (60 frames = 1 second) so you can follow each discard. */

@@ -4,7 +4,7 @@
 #include <nds.h>
 
 #define TILEART_FACE_COUNT     38
-#define TILEART_THEME_COUNT    14
+#define TILEART_THEME_COUNT    16
 #define TILEART_SMALL_CELLS_PER_FACE 6    /* 16 x 24 px = 2 x 3 cells */
 #define TILEART_BIG_CELLS_PER_FACE  24    /* 32 x 48 px = 4 x 6 cells */
 #define TILEART_SMALL_UI_BASE  229
@@ -78,7 +78,7 @@ extern const u16 tileart_theme_button[TILEART_THEME_COUNT][8];
 #define TILEART_SCENE_MAX_CELLS (1024 - TILEART_SCENE_CELL_BASE)
 #define TILEART_SCENE_BANK_FIRST 7
 #define TILEART_SCENE_BANK_COUNT 8
-#define TILEART_SCENE_COUNT     4
+#define TILEART_SCENE_COUNT     6
 /* Top-screen scene maps: with the table's text panels, with the title
    screen's panels, and with no panels (dimmed behind the card and setup). */
 #define TILEART_SCENE_MAP_GAME  0

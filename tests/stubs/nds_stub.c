@@ -1,3 +1,4 @@
+#define _DEFAULT_SOURCE 1   /* for the fat stub: mkdtemp, chdir */
 /* PC stand-ins for the libnds (BlocksDS) functions Mahj DS uses, so the whole
    game (main.c, input.c, render.c, the engine) can be LINKED and RUN on a PC
    with random button presses and taps. The two text consoles are emulated
@@ -263,3 +264,6 @@ void soundSetFreq(int soundId, u16 freq) {
     live(soundId, "frequency of a sound that is not playing")->rate = freq;
 }
 void soundKill(int soundId) { live(soundId, "kill of a sound that is not playing")->playing = 0; }
+
+/* fat.h stand-in (also built alone by test_record.c). */
+#include "fat_stub.c"

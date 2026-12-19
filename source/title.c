@@ -1,7 +1,10 @@
+#include <stddef.h>
 #include "title.h"
 #include "render.h"
 #include "tile_art.h"
 #include "music.h"
+#include "record.h"
+#include "game.h"
 
 #define SHUFFLE_PREVIEW_FRAMES 120   /* Shuffle preview: next theme every 2 s */
 
@@ -11,13 +14,26 @@ void title_init(TitleMenu *m) {
     m->item = TITLE_ITEM_START;
     m->theme_choice = 0;             /* Midnight Brass */
     m->blind_pass = 0;               /* house rule: skip the blind-pass question */
-    m->joker_calls = 1;
+    m->call_time = TITLE_CALL_TIME_DEFAULT;
     m->music = 1;
     m->frame = 0;
     m->players = 1;
     m->picking = 0;
     m->icon_cursor = 0;
     for (p = 0; p < 4; ++p) m->icons[p] = p;
+    m->record = NULL;
+    m->record_view = m->record_scroll = m->record_armed = 0;
+}
+
+static const int call_time_frames[TITLE_CALL_TIME_COUNT] = {180, 300, 480, 720, 0};
+int title_call_frames(const TitleMenu *m) {
+    int k = m->call_time;
+    if (k < 0 || k >= TITLE_CALL_TIME_COUNT) k = TITLE_CALL_TIME_DEFAULT;
+    return call_time_frames[k];
+}
+const char *title_call_time_name(int call_time) {
+    static const char *const names[TITLE_CALL_TIME_COUNT] = {"3 sec", "5 sec", "8 sec", "12 sec", "Wait for me"};
+    return names[(call_time >= 0 && call_time < TITLE_CALL_TIME_COUNT) ? call_time : TITLE_CALL_TIME_DEFAULT];
 }
 
 static void change_theme(TitleMenu *m, int step) {
@@ -30,7 +46,8 @@ static void change_theme(TitleMenu *m, int step) {
 static void change_value(TitleMenu *m, int step) {
     if (m->item == TITLE_ITEM_THEME) change_theme(m, step);
     else if (m->item == TITLE_ITEM_BLIND) m->blind_pass = !m->blind_pass;
-    else if (m->item == TITLE_ITEM_CALLS) m->joker_calls = !m->joker_calls;
+    else if (m->item == TITLE_ITEM_CALLS)
+        m->call_time = (m->call_time + step + TITLE_CALL_TIME_COUNT) % TITLE_CALL_TIME_COUNT;
     else if (m->item == TITLE_ITEM_MUSIC) m->music = !m->music;
 }
 
@@ -69,6 +86,11 @@ static int choose_icon(TitleMenu *m) {
     return 1;
 }
 
+static void open_record(TitleMenu *m) {
+    m->screen = TITLE_SCREEN_RECORD;
+    m->record_view = 0; m->record_scroll = 0; m->record_armed = 0;
+}
+
 static int update_menu(TitleMenu *m, u32 down, int touching, int tx, int ty) {
     if (m->theme_choice == TITLE_SHUFFLE && m->frame % SHUFFLE_PREVIEW_FRAMES == 0)
         gfx_set_theme((gfx_theme() + 1) % GFX_THEME_COUNT);
@@ -79,6 +101,7 @@ static int update_menu(TitleMenu *m, u32 down, int touching, int tx, int ty) {
     if (down & (KEY_RIGHT | KEY_R)) change_value(m, 1);
     if (down & KEY_A) {
         if (m->item == TITLE_ITEM_START) { m->screen = TITLE_SCREEN_PLAYERS; return 0; }
+        if (m->item == TITLE_ITEM_RECORD) { open_record(m); return 0; }
         change_value(m, 1);
     }
     if (touching) {
@@ -94,10 +117,13 @@ static int update_menu(TitleMenu *m, u32 down, int touching, int tx, int ty) {
             m->blind_pass = !m->blind_pass;
         } else if (row >= TITLE_ROW_CALLS && row <= TITLE_ROW_CALLS + 1) {
             m->item = TITLE_ITEM_CALLS;
-            m->joker_calls = !m->joker_calls;
+            change_value(m, tx < 128 ? -1 : 1);   /* left half: shorter */
         } else if (row >= TITLE_ROW_MUSIC && row <= TITLE_ROW_MUSIC + 1) {
             m->item = TITLE_ITEM_MUSIC;
             m->music = !m->music;
+        } else if (row >= TITLE_ROW_RECORD && row <= TITLE_ROW_HINT) {
+            m->item = TITLE_ITEM_RECORD;
+            open_record(m);
         }
     }
     return 0;
@@ -146,6 +172,35 @@ static int update_icons(TitleMenu *m, u32 down, int touching, int tx, int ty) {
     return 0;
 }
 
+int title_record_list_count(const TitleMenu *m) {
+    int lines[CARD_LINE_COUNT];
+    if (!m->record) return 0;
+    return m->record_view == 0 ? record_top_lines(m->record, lines, CARD_LINE_COUNT) : m->record->hist_count;
+}
+
+/* The Record screen: L/R switch the list, UP/DOWN scroll, SELECT twice erases. */
+static int update_record(TitleMenu *m, u32 down) {
+    int n, max_scroll;
+    if (down & KEY_B) { m->screen = TITLE_SCREEN_MENU; m->record_armed = 0; return 0; }
+    if (down & KEY_SELECT) {
+        if (m->record_armed && m->record) {
+            record_erase(m->record);
+            m->record_scroll = 0;
+            m->record_armed = 0;
+        } else m->record_armed = 1;
+        return 0;
+    }
+    if (down & ~KEY_TOUCH) m->record_armed = 0;
+    if (down & (KEY_L | KEY_R | KEY_LEFT | KEY_RIGHT)) { m->record_view = !m->record_view; m->record_scroll = 0; }
+    n = title_record_list_count(m);
+    max_scroll = n > TITLE_RECORD_LINES ? n - TITLE_RECORD_LINES : 0;
+    if (down & KEY_UP) m->record_scroll -= 1;
+    if (down & KEY_DOWN) m->record_scroll += 1;
+    if (m->record_scroll > max_scroll) m->record_scroll = max_scroll;
+    if (m->record_scroll < 0) m->record_scroll = 0;
+    return 0;
+}
+
 int title_update(TitleMenu *m) {
     u32 down, key;
     int touching = 0, tx = 0, ty = 0;
@@ -163,6 +218,7 @@ int title_update(TitleMenu *m) {
     switch (m->screen) {
     case TITLE_SCREEN_PLAYERS: return update_players(m, down, touching, ty);
     case TITLE_SCREEN_ICONS:   return update_icons(m, down, touching, tx, ty);
+    case TITLE_SCREEN_RECORD:  return update_record(m, down);
     default:                   return update_menu(m, down, touching, tx, ty);
     }
 }

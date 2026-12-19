@@ -10,6 +10,7 @@
 #include "gfx.h"
 #include "tile_art.h"
 #include "title.h"
+#include "record.h"
 #include "input.h"
 #include "music.h"
 
@@ -115,11 +116,24 @@ static void test_menu(void) {
     assert(!title_update(&m) && m.item == TITLE_ITEM_THEME && m.theme_choice == 0);
     stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
     stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
-    assert(m.item == TITLE_ITEM_CALLS && m.joker_calls == 1);
-    stub_force_input(KEY_A, 0, 0); title_update(&m);
-    assert(m.joker_calls == 0);
-    stub_force_input(KEY_TOUCH, 100, TITLE_ROW_CALLS * 8 + 2); title_update(&m);
-    assert(m.joker_calls == 1);
+    assert(m.item == TITLE_ITEM_CALLS && m.call_time == TITLE_CALL_TIME_DEFAULT && title_call_frames(&m) == 300);
+    draw_menu(&m, "call time");
+    assert(bottom_row_has(TITLE_ROW_CALLS, "Call time: 5 sec"));
+    stub_force_input(KEY_A, 0, 0); title_update(&m);                 /* 5 s -> 8 s */
+    assert(title_call_frames(&m) == 480);
+    stub_force_input(KEY_RIGHT, 0, 0); title_update(&m);             /* 12 s */
+    assert(title_call_frames(&m) == 720);
+    stub_force_input(KEY_RIGHT, 0, 0); title_update(&m);             /* wait for me */
+    assert(m.call_time == TITLE_CALL_TIME_COUNT - 1 && title_call_frames(&m) == 0);
+    draw_menu(&m, "call time wait");
+    assert(bottom_row_has(TITLE_ROW_CALLS, "Wait for me"));
+    stub_force_input(KEY_RIGHT, 0, 0); title_update(&m);             /* wraps to 3 s */
+    assert(m.call_time == 0 && title_call_frames(&m) == 180);
+    stub_force_input(KEY_TOUCH, 200, TITLE_ROW_CALLS * 8 + 2); title_update(&m);   /* right half: longer */
+    assert(m.call_time == 1);
+    stub_force_input(KEY_TOUCH, 20, TITLE_ROW_CALLS * 8 + 2); title_update(&m);    /* left half: shorter */
+    assert(m.call_time == 0);
+    m.call_time = TITLE_CALL_TIME_DEFAULT;
     /* Music: on by default; A, L/R and a tap switch it; the song follows the theme. */
     stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
     assert(m.item == TITLE_ITEM_MUSIC && m.music == 1);
@@ -134,8 +148,52 @@ static void test_menu(void) {
         draw_menu(&m, "music row");
         assert(bottom_row_has(TITLE_ROW_MUSIC, "Music: ON") && bottom_row_has(TITLE_ROW_MUSIC, music_song_name(title_song(&m))));
     }
-    m.theme_choice = TITLE_SHUFFLE;
+    /* RECORD: opens its own screens (no record -> still fine to draw). */
     stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
+    assert(m.item == TITLE_ITEM_RECORD);
+    draw_menu(&m, "menu with record line");
+    assert(bottom_row_has(TITLE_ROW_RECORD, "RECORD"));
+    stub_force_input(KEY_A, 0, 0); assert(!title_update(&m) && m.screen == TITLE_SCREEN_RECORD);
+    draw_menu(&m, "record screen without a record");
+    stub_force_input(KEY_B, 0, 0); assert(!title_update(&m) && m.screen == TITLE_SCREEN_MENU);
+    {
+        static Record rec;
+        int k, line, res, pts;
+        record_init(&rec);
+        m.record = &rec;
+        draw_menu(&m, "record screen empty");
+        for (k = 0; k < 40; ++k)                     /* wins on many different lines */
+            record_add_hand(&rec, k % 3 ? RECORD_RESULT_SELF : RECORD_RESULT_DISCARD, (k * 7) % CARD_LINE_COUNT, 25 + (k % 4) * 5);
+        record_add_hand(&rec, RECORD_RESULT_LOST, -1, 0);
+        record_add_hand(&rec, RECORD_RESULT_WALL, -1, 0);
+        for (rec.storage = RECORD_STORAGE_NONE; rec.storage <= RECORD_STORAGE_FAILED; ++rec.storage) {
+            stub_force_input(KEY_TOUCH, 100, TITLE_ROW_RECORD * 8 + 2); title_update(&m);   /* a tap opens it */
+            assert(m.screen == TITLE_SCREEN_RECORD && m.record_view == 0);
+            draw_menu(&m, "record: hands won");
+            stub_force_input(KEY_B, 0, 0); title_update(&m);
+        }
+        stub_force_input(KEY_A, 0, 0); title_update(&m);
+        assert(m.screen == TITLE_SCREEN_RECORD && title_record_list_count(&m) > TITLE_RECORD_LINES);
+        for (k = 0; k < 40; ++k) { stub_force_input(KEY_DOWN, 0, 0); title_update(&m); draw_menu(&m, "record: scroll"); }
+        assert(m.record_scroll == title_record_list_count(&m) - TITLE_RECORD_LINES);
+        stub_force_input(KEY_UP, 0, 0); title_update(&m); assert(m.record_scroll == title_record_list_count(&m) - TITLE_RECORD_LINES - 1);
+        stub_force_input(KEY_R, 0, 0); title_update(&m);               /* recent results */
+        assert(m.record_view == 1 && m.record_scroll == 0 && title_record_list_count(&m) == RECORD_HISTORY);
+        for (k = 0; k < 30; ++k) { stub_force_input(KEY_DOWN, 0, 0); title_update(&m); draw_menu(&m, "record: recent"); }
+        assert(record_recent(&rec, 0, &res, &line, &pts) && res == RECORD_RESULT_WALL);
+        /* SELECT twice erases; anything else in between cancels. */
+        stub_force_input(KEY_SELECT, 0, 0); title_update(&m); assert(m.record_armed);
+        draw_menu(&m, "record: erase armed");
+        stub_force_input(KEY_UP, 0, 0); title_update(&m); assert(!m.record_armed && rec.hands == 42);
+        stub_force_input(KEY_SELECT, 0, 0); title_update(&m);
+        stub_force_input(KEY_SELECT, 0, 0); title_update(&m);
+        assert(rec.hands == 0 && rec.wins == 0 && !m.record_armed);
+        draw_menu(&m, "record: erased");
+        stub_force_input(KEY_B, 0, 0); title_update(&m);
+        m.record = NULL;
+    }
+    stub_force_input(KEY_DOWN, 0, 0); title_update(&m);
+    m.theme_choice = TITLE_SHUFFLE;
     assert(m.item == TITLE_ITEM_START);
     /* START GAME -> how many players -> each person picks an icon. */
     stub_force_input(KEY_A, 0, 0);     assert(!title_update(&m) && m.screen == TITLE_SCREEN_PLAYERS);
@@ -194,7 +252,8 @@ static void check_scene_cells(int scene) {
 }
 
 static void test_deluxe(void) {
-    static const char *const names[TILEART_SCENE_COUNT] = {"Sakura Sunset", "Sky Hopper", "Meadow Route", "Forest Quest"};
+    static const char *const names[TILEART_SCENE_COUNT] = {"Sakura Sunset", "Sky Hopper", "Meadow Route", "Forest Quest",
+                                                       "Espresso Cappuccino", "Matcha"};
     int t, i, deluxe_seen = 0, seen[TILEART_SCENE_COUNT] = {0};
     gfx_scene_view(GFX_SCENE_GAME);
     for (t = 0; t < GFX_THEME_COUNT; ++t) {
@@ -251,10 +310,10 @@ static void test_deluxe(void) {
         assert(BG_PALETTE[15 * 16 + 1 + i] == tileart_icon_palette[2][i]);
     }
     gfx_set_theme(0);
-    printf("PASS: %d deluxe themes (Sakura Sunset, Sky Hopper, Meadow Route, Forest Quest) load their own scene"
-           " cells (top %d/%d/%d/%d cells) and maps for the table, title, plain and dimmed views;"
-           " felt themes keep their felt.\n", TILEART_SCENE_COUNT, tileart_scene[0].cell_count[0],
-           tileart_scene[1].cell_count[0], tileart_scene[2].cell_count[0], tileart_scene[3].cell_count[0]);
+    printf("PASS: %d deluxe themes load their own scene cells and maps for the table, title, plain and dimmed views"
+           " (top-screen cells:", TILEART_SCENE_COUNT);
+    for (i = 0; i < TILEART_SCENE_COUNT; ++i) printf(" %s %d%s", names[i], tileart_scene[i].cell_count[0], i + 1 < TILEART_SCENE_COUNT ? "," : "");
+    puts("); felt themes keep their felt.");
 }
 
 /* Every hand of the card fits its strip, and each character uses the cell for
@@ -343,6 +402,63 @@ static void test_touch(void) {
          "new place in the rack; a tap still selects.");
 }
 
+/* v30: with the card open the rack can still be rearranged (stylus drag, START). */
+static void test_card_rearrange(void) {
+    static GameState g;
+    int x0, y0, x3, i, sorted;
+    Tile first;
+    memset(&g, 0, sizeof g);
+    game_new_hand(&g, 0x2Fu);
+    /* In the Charleston: the card opens, a drag moves a tile, a tap does not pick a pass tile. */
+    assert(g.phase == PHASE_CHARLESTON_RIGHT);
+    game_open_typed_card(&g);
+    render_game(&g);
+    stub_check_layers("card with rack");
+    assert(render_button_count() == 8);              /* UP DOWN A  L R START  SELECT B */
+    {
+        u32 k = 0; int found = 0, bx;
+        render_game(&g);
+        for (bx = 0; bx < 256 && !found; bx += 2)
+            if (render_button_at(bx, (BUTTON_ROW0 + 2) * 8 + 3, &k) && k == KEY_START) found = 1;
+        assert(found);
+    }
+    first = g.rack[0];
+    x0 = RACK_TILE_COL0 * 8 + 16; y0 = RACK_TILE_ROW0 * 8 + 24; x3 = x0 + 3 * RACK_TILE_W * 8;
+    stub_force_input2(KEY_TOUCH, KEY_TOUCH, x0, y0); input_update(&g);
+    stub_force_input2(0, KEY_TOUCH, x0 + 40, y0);    input_update(&g);
+    stub_force_input2(0, KEY_TOUCH, x3, y0);         input_update(&g);
+    assert(g.view_mode == VIEW_TYPED_CARD && g.drag_from == 0 && g.drag_to == 3);
+    render_game(&g);
+    stub_check_layers("card with a dragged tile");
+    stub_force_input2(0, 0, 0, 0);                   input_update(&g);
+    assert(g.rack[3].suit == first.suit && g.rack[3].value == first.value && g.view_mode == VIEW_TYPED_CARD);
+    stub_force_input2(KEY_TOUCH, KEY_TOUCH, x0 + 2 * RACK_TILE_W * 8, y0); input_update(&g);
+    stub_force_input2(0, 0, 0, 0);                                          input_update(&g);
+    assert(g.selected == 2 && g.pass_selected_count == 0);     /* a tap only moves the cursor here */
+    /* START sorts (the deal arrives sorted, so shuffle two tiles first). */
+    { Tile t = g.rack[0]; g.rack[0] = g.rack[12]; g.rack[12] = t; }
+    stub_force_input(KEY_START, 0, 0); input_update(&g);
+    sorted = 1;
+    for (i = 1; i < g.rack_count; ++i)
+        if (g.rack[i - 1].suit > g.rack[i].suit) sorted = 0;
+    assert(sorted && g.view_mode == VIEW_TYPED_CARD);
+    /* The sort button on the touch screen does the same. */
+    { Tile t = g.rack[0]; g.rack[0] = g.rack[12]; g.rack[12] = t; }
+    render_game(&g);
+    {
+        u32 k = 0; int bx;
+        for (bx = 0; bx < 256; bx += 2)
+            if (render_button_at(bx, (BUTTON_ROW0 + 2) * 8 + 3, &k) && k == KEY_START) break;
+        assert(bx < 256);
+        stub_force_input2(KEY_TOUCH, KEY_TOUCH, bx, (BUTTON_ROW0 + 2) * 8 + 3); input_update(&g);
+        stub_force_input2(0, 0, 0, 0); input_update(&g);
+    }
+    for (i = 1, sorted = 1; i < g.rack_count; ++i)
+        if (g.rack[i - 1].suit > g.rack[i].suit) sorted = 0;
+    assert(sorted);
+    puts("PASS: with the card open, the stylus drags rack tiles, taps only move the cursor, and START / the sort button sorts.");
+}
+
 /* The card: one section at a time; L/R change section, Up/Down stay inside it. */
 static void test_card_sections(void) {
     static GameState g;
@@ -378,6 +494,7 @@ int main(void) {
     test_deluxe();
     test_card_strips();
     test_touch();
+    test_card_rearrange();
     test_card_sections();
     game_new_hand(&g, 0x1234u);
     /* Worst cases for the table: 99 discards, every seat with 4 exposures. */
@@ -450,7 +567,7 @@ int main(void) {
         assert(render_button_count() == 1);
         /* The call window: one button per other person, plus "no calls". */
         pp.handoff = 0; pp.discards[0] = (Tile){SUIT_DOTS, 5}; pp.discard_count = 1;
-        pp.claim_owner = 1; pp.call_window = GAME_CALL_WINDOW_FRAMES; pp.callers = 0;
+        pp.claim_owner = 1; pp.call_window = GAME_CALL_FRAMES_DEFAULT; pp.callers = 0;
         draw(&pp, "call window");
         assert(render_button_count() == 4);
         {

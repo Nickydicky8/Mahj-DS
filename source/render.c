@@ -6,6 +6,7 @@
 #include "tile_art.h"
 #include "version.h"
 #include "music.h"
+#include "record.h"
 #include <nds.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -383,9 +384,9 @@ static void draw_rack(const GameState *g) {
     if (g->view_mode == VIEW_TYPED_CARD) {
         /* The card is on the top screen; the rack stays here to compare. */
         scr_text(s, 0, 1, "THE CARD is on top");
-        scr_text(s, 1, 1, "Compare it with your rack.");
+        scr_text(s, 1, 1, "Drag tiles to rearrange them.");
         BUTTONS(BUTTON_ROW0, {KEY_UP, "UP"}, {KEY_DOWN, "DOWN"}, {KEY_A, "A: info"});
-        BUTTONS(BUTTON_ROW0 + 2, {KEY_L, "L: prev group"}, {KEY_R, "R: next group"});
+        BUTTONS(BUTTON_ROW0 + 2, {KEY_L, "L:prev"}, {KEY_R, "R:next"}, {KEY_START, "START: sort"});
         BUTTONS(BUTTON_ROW0 + 4, {KEY_SELECT, "SELECT: star"}, {KEY_B, "B: close"});
         return;
     }
@@ -496,7 +497,8 @@ static void draw_call_window(const GameState *g) {
                 len += snprintf(who + len, sizeof who - (size_t)len, " P%d", g->player_number[seat] % 10);
         scr_center(s, 14, "%s", who);
     } else {
-        scr_center(s, 14, "%d...", (g->call_window + 59) / 60);
+        if (g->call_window > 60 * 60) scr_center(s, 14, "Take your time");
+        else scr_center(s, 14, "%d...", (g->call_window + 59) / 60);
     }
     for (seat = 0; seat < PLAYER_COUNT; ++seat) {
         int k = (g->claim_owner + 1 + seat) % PLAYER_COUNT;     /* in turn order */
@@ -669,15 +671,20 @@ static void draw_title_menu(const TitleMenu *m) {
     else scr_center(s, TITLE_ROW_THEME + 1, "< %s >", gfx_theme_name(m->theme_choice));
     scr_text(s, TITLE_ROW_BLIND, 2, "%c Blind pass: %s", m->item == TITLE_ITEM_BLIND ? '>' : ' ',
              m->blind_pass ? "ON" : "OFF");
-    scr_text(s, TITLE_ROW_BLIND + 1, 4, "%s", m->blind_pass ? "Solo: 1st LEFT, 2nd RIGHT"
-                                                             : "No blind-pass question");
-    scr_text(s, TITLE_ROW_CALLS, 2, "%c Joker calls: %s", m->item == TITLE_ITEM_CALLS ? '>' : ' ',
-             m->joker_calls ? "ASK" : "OFF");
-    scr_text(s, TITLE_ROW_CALLS + 1, 4, "%s", m->joker_calls ? "Offer calls using a Joker"
-                                                              : "Only offer calls with a pair");
+    scr_text(s, TITLE_ROW_CALLS, 2, "%c Call time: %s", m->item == TITLE_ITEM_CALLS ? '>' : ' ',
+             title_call_time_name(m->call_time));
     scr_text(s, TITLE_ROW_MUSIC, 2, "%c Music: %s", m->item == TITLE_ITEM_MUSIC ? '>' : ' ',
              m->music ? "ON" : "OFF");
     if (m->music) scr_text(s, TITLE_ROW_MUSIC, 17, "%s", music_song_name(title_song(m)));
+    scr_text(s, TITLE_ROW_RECORD, 2, "%c RECORD", m->item == TITLE_ITEM_RECORD ? '>' : ' ');
+    if (m->record && m->record->hands) scr_text(s, TITLE_ROW_RECORD, 12, "%u won of %u", (unsigned)m->record->wins, (unsigned)m->record->hands);
+    /* A hint for the highlighted line. */
+    switch (m->item) {
+    case TITLE_ITEM_BLIND:  scr_center(s, TITLE_ROW_HINT, "%s", m->blind_pass ? "Solo: 1st LEFT, 2nd RIGHT" : "No blind-pass question"); break;
+    case TITLE_ITEM_CALLS:  scr_center(s, TITLE_ROW_HINT, "%s", m->call_time == TITLE_CALL_TIME_COUNT - 1 ? "No timer: you decide" : "Time to call a tile"); break;
+    case TITLE_ITEM_RECORD: scr_center(s, TITLE_ROW_HINT, "Your wins, saved on the card"); break;
+    default: break;
+    }
     for (i = 0; i < 6; ++i) gfx_big_tile(4 + i * 4, TITLE_PREVIEW_ROW, faces[i], pals[i]);
     gfx_ledge(TITLE_PREVIEW_ROW + 6, 3, 28, 9);
     scr_text(s, 22, 1, "UP/DOWN, L/R: set  START: play");
@@ -742,6 +749,79 @@ static void draw_icon_picker(const TitleMenu *m) {
     BUTTONS(BUTTON_ROW0 + 2, {KEY_A, "A: choose"}, {KEY_B, "B: back"});
 }
 
+/* ------------------------------------------------------------- the Record */
+
+static const char *record_storage_text(int storage) {
+    switch (storage) {
+    case RECORD_STORAGE_NEW:     return "Saves to MahjDS-record.dat after your first hand.";
+    case RECORD_STORAGE_LOADED:  return "Saved in MahjDS-record.dat, next to the game.";
+    case RECORD_STORAGE_SAVED:   return "Saved in MahjDS-record.dat, next to the game.";
+    case RECORD_STORAGE_DAMAGED: return "The old record file was damaged and ignored. Starting fresh.";
+    case RECORD_STORAGE_FAILED:  return "SAVE FAILED (card full or locked). Kept until you switch off.";
+    default:                     return "NOT SAVED: no SD card found. Kept until you switch off.";
+    }
+}
+
+static void draw_record_top(const TitleMenu *m) {
+    TextScreen *s = &topWant;
+    const Record *r = m->record;
+    unsigned wins, hands;
+    scr_clear(s);
+    scr_center(s, 0, "YOUR RECORD");
+    if (!r) { scr_center(s, 10, "No record yet"); return; }
+    wins = (unsigned)r->wins; hands = (unsigned)r->hands;
+    scr_text(s, 2, 2, "%-16s%u", "Hands played", hands);
+    scr_text(s, 3, 2, "%-16s%u (%u%%)", "Won", wins, hands ? wins * 100u / hands : 0u);
+    scr_text(s, 4, 4, "%-14s%u", "from the wall", (unsigned)r->wins_self);
+    scr_text(s, 5, 4, "%-14s%u", "by discard", (unsigned)r->wins_discard);
+    scr_text(s, 6, 2, "%-16s%u", "Lost to others", (unsigned)r->lost);
+    scr_text(s, 7, 2, "%-16s%u", "Wall games", (unsigned)r->wall);
+    scr_text(s, 9, 2, "%-16s%u pts", "Best hand", (unsigned)r->best_points);
+    scr_text(s, 10, 2, "%-16s%u pts", "Average win", wins ? (unsigned)(r->points_total / wins) : 0u);
+    scr_center(s, 12, "1 player games only");
+    scr_wrap(s, 15, 1, 30, 4, record_storage_text(r->storage));
+    if (m->record_armed) scr_center(s, 20, "SELECT again: ERASE ALL");
+}
+
+static void draw_record_bottom(const TitleMenu *m) {
+    TextScreen *s = &bottomWant;
+    const Record *r = m->record;
+    int i, n, shown = 0;
+    static const char *const how[5] = {"", "draw", "discard", "LOST", "wall game"};
+    scr_clear(s);
+    scr_center(s, 0, m->record_view == 0 ? "HANDS YOU HAVE WON" : "RECENT RESULTS");
+    n = title_record_list_count(m);
+    if (!r || n == 0) {
+        scr_center(s, 8, m->record_view == 0 ? "No wins yet." : "No hands yet.");
+    } else if (m->record_view == 0) {
+        int lines[CARD_LINE_COUNT];
+        record_top_lines(r, lines, CARD_LINE_COUNT);
+        for (i = m->record_scroll; i < n && shown < TITLE_RECORD_LINES; ++i, ++shown) {
+            const CardLine *cl = card_line_get(lines[i]);
+            int row = 2 + shown * 2;
+            scr_text(s, row, 1, "%-3s x%-3u %s", cl->label, (unsigned)r->line_wins[lines[i]], card_category_name(cl->category));
+            scr_fit(s, row + 1, 4, 27, cl->notation);
+        }
+    } else {
+        for (i = m->record_scroll; i < n && shown < TITLE_RECORD_LINES * 2; ++i, ++shown) {
+            int res = 0, line = -1, pts = 0;
+            record_recent(r, i, &res, &line, &pts);
+            if (res == RECORD_RESULT_SELF || res == RECORD_RESULT_DISCARD)
+                scr_text(s, 2 + shown, 1, "%-3s WON %-8s %2d pts", line >= 0 ? card_line_get(line)->label : "?", how[res], pts);
+            else
+                scr_text(s, 2 + shown, 1, "    %s", how[res]);
+        }
+    }
+    if (n > TITLE_RECORD_LINES) scr_text(s, 17, 1, "%d-%d of %d", m->record_scroll + 1, m->record_scroll + shown, n);
+    BUTTONS(BUTTON_ROW0, {KEY_UP, "UP"}, {KEY_DOWN, "DOWN"}, {KEY_L, "L/R: list"});
+    {
+        ButtonSpec erase[2];
+        erase[0].key = KEY_SELECT; erase[0].label = m->record_armed ? "SELECT: SURE?" : "SELECT: erase";
+        erase[1].key = KEY_B; erase[1].label = "B: back";
+        button_row(BUTTON_ROW0 + 2, erase, 2, m->record_armed ? 1u : 0u);
+    }
+}
+
 void render_title(const TitleMenu *m) {
     begin_frame();
     /* Deluxe theme: the scene (with panels under the title text) behind the
@@ -751,9 +831,12 @@ void render_title(const TitleMenu *m) {
         draw_title_top(m);
         draw_title_menu(m);
     } else {
-        draw_setup_top(m);
-        if (m->screen == TITLE_SCREEN_PLAYERS) draw_players_menu(m);
-        else draw_icon_picker(m);
+        if (m->screen == TITLE_SCREEN_RECORD) { draw_record_top(m); draw_record_bottom(m); }
+        else {
+            draw_setup_top(m);
+            if (m->screen == TITLE_SCREEN_PLAYERS) draw_players_menu(m);
+            else draw_icon_picker(m);
+        }
     }
     end_frame();
 }

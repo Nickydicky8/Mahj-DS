@@ -707,9 +707,10 @@ static void test_pass_and_play_claims(void) {
         for (i = 0; i < 20; ++i) g.wall[i] = (Tile){SUIT_WIND, WIND_EAST};
         g.wall_count = 20; g.wall_pos = 0;
         g.selected = 0; g.phase = PHASE_PLAYER_DISCARD; g.current_player = 1;
+        g.call_frames = 300;                       /* menu: 5 s */
         game_confirm_player_discard(&g);
         /* Pass and play: the call window opens; nobody's rack is shown. */
-        assert(g.call_window == GAME_CALL_WINDOW_FRAMES && g.phase != PHASE_CLAIM_WINDOW);
+        assert(g.call_window == 300 && g.phase != PHASE_CLAIM_WINDOW);
         game_advance_ai(&g);                          /* play waits for the window */
         assert(g.call_window && g.discard_count == 1);
         game_call(&g, 1);                             /* the discarder can't call */
@@ -1078,15 +1079,16 @@ int main(int argc, char **argv) {
         /* The rule is that the exposed group fits an open card line - the rest
            of the rack doesn't have to fit yet. One 5 Bam + a Joker can call a
            Pung of 5 Bams; with only one matching tile the offer passes by
-           itself after 3 seconds. */
+           itself after the call time. */
+        joker_call.call_frames=GAME_CALL_FRAMES_DEFAULT;
         assert(game_claim_has_option(&joker_call,(Tile){SUIT_BAMS,5},3));
         assert(!game_claim_has_option(&joker_call,(Tile){SUIT_BAMS,5},6));   /* no sextet of 5s on the card */
         assert(game_offer_discard_claim(&joker_call,(Tile){SUIT_BAMS,5},0,1));
-        assert(joker_call.claim_timer==GAME_JOKER_CALL_FRAMES);
+        assert(joker_call.claim_timer==GAME_CALL_FRAMES_DEFAULT);
         assert(strncmp(joker_call.claim_fits,"Fits",4)==0);
         {
             int t;
-            for (t=0;t<GAME_JOKER_CALL_FRAMES-1;t++) game_tick(&joker_call);
+            for (t=0;t<GAME_CALL_FRAMES_DEFAULT-1;t++) game_tick(&joker_call);
             assert(joker_call.phase==PHASE_CLAIM_WINDOW);
             game_tick(&joker_call);
             assert(joker_call.phase!=PHASE_CLAIM_WINDOW && joker_call.discard_count==1);
@@ -1116,7 +1118,27 @@ int main(int argc, char **argv) {
                quick.exposures[1][0].tiles[1].suit==SUIT_CRACKS);
         assert(quick.rack_count==11 && quick.rack[0].suit==SUIT_JOKER);   /* the Joker stays */
     }
-    puts("PASS: calling: a group that fits an open card line can be called (Joker-only offers pass after 3 s); "
+    /* v30: the discard cursor stays where it was between turns. */
+    {
+        GameState cur={0};
+        int i;
+        game_new_hand(&cur,0x3Cu);
+        cur.phase=PHASE_PLAYER_DISCARD; cur.current_player=1; cur.rack_count=14;
+        for(i=0;i<14;i++) cur.rack[i]=(Tile){SUIT_DOTS,(u8)(1+i%9)};
+        for(i=0;i<60;i++) cur.wall[i]=(Tile){SUIT_WIND,WIND_EAST};
+        cur.wall_count=60; cur.wall_pos=0; cur.ai_next_seat=2; cur.ai_turns_remaining=0;
+        cur.selected=9;
+        game_confirm_player_discard(&cur);
+        assert(cur.rack_count==13 && cur.selected==9);          /* stays on tile 10 */
+        cur.phase=PHASE_PLAYER_DRAW;
+        game_draw_for_player(&cur);
+        assert(cur.phase==PHASE_PLAYER_DISCARD && cur.rack_count==14 && cur.selected==9);
+        cur.selected=13;                                         /* the last tile ... */
+        game_confirm_player_discard(&cur);
+        assert(cur.rack_count==13 && cur.selected==12);          /* ... stays inside the rack */
+        game_move_selection(&cur,-2); assert(cur.selected==10);
+    }
+    puts("PASS: calling: a group that fits an open card line can be called (Joker-only offers pass after the call time); "
          "Y fills in matching tiles before Jokers.");
     /* During South's turn, Jokers may be exchanged from any player's exposure. */
     {
