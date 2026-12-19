@@ -30,6 +30,7 @@
 #define RECORD_STORAGE_SAVED    3    /* last save worked */
 #define RECORD_STORAGE_DAMAGED  4    /* file was damaged: started fresh */
 #define RECORD_STORAGE_FAILED   5    /* last save failed (disk full / read-only) */
+#define RECORD_STORAGE_OFF      6    /* saving is switched off (the start-up state) */
 
 typedef struct Record {
     u32 hands, wins, wins_self, wins_discard, lost, wall;
@@ -41,10 +42,15 @@ typedef struct Record {
     u8 hist_points[RECORD_HISTORY];
     u8 hist_count, hist_next;
     u8 storage;                                /* RECORD_STORAGE_*; not saved */
+    u8 saving;                                 /* 1 = use the SD card; not saved */
 } Record;
 
-void record_init(Record *r);                   /* empty, no storage */
-/* Starts the filesystem and reads the file. Call once at start-up. */
+void record_init(Record *r);                   /* empty, saving OFF, the SD card is not touched */
+/* Turns saving on or off. Turning it ON starts the filesystem (this is the
+   only place the game touches the SD card, because on some emulators such as
+   DraStic starting it can hang) and reads the file. Returns 1 if saving is on. */
+int record_set_saving(Record *r, int on);
+/* record_init + record_set_saving(1) (used by the tests). */
 void record_open(Record *r);
 /* Writes the file; returns 1 on success and sets r->storage. */
 int record_save(Record *r);

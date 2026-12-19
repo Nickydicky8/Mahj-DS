@@ -20,7 +20,7 @@ void record_set_path(const char *path) {
 
 void record_init(Record *r) {
     memset(r, 0, sizeof *r);
-    r->storage = RECORD_STORAGE_NONE;
+    r->storage = RECORD_STORAGE_OFF;
 }
 
 /* ---------------------------------------------------------- serialisation */
@@ -102,24 +102,37 @@ int record_decode(Record *r, const u8 *data, int size) {
 
 /* ------------------------------------------------------------------- file */
 
-void record_open(Record *r) {
+int record_set_saving(Record *r, int on) {
     FILE *f;
     u8 buf[RECORD_FILE_MAX + 1];
     size_t got;
     Record loaded;
-    record_init(r);
+    if (!on) { r->saving = 0; r->storage = RECORD_STORAGE_OFF; return 0; }
     if (!fat_ready) fat_ready = fatInitDefault() ? 1 : 0;
-    if (!fat_ready) { r->storage = RECORD_STORAGE_NONE; return; }
+    if (!fat_ready) { r->saving = 0; r->storage = RECORD_STORAGE_NONE; return 0; }
+    r->saving = 1;
     f = fopen(record_path, "rb");
-    if (!f) { r->storage = RECORD_STORAGE_NEW; return; }
+    if (!f) {
+        /* No file yet: keep this session's hands and write them now. */
+        r->storage = RECORD_STORAGE_NEW;
+        if (r->hands) record_save(r);
+        return 1;
+    }
     got = fread(buf, 1, sizeof buf, f);
     fclose(f);
     if (got > 0 && got <= RECORD_FILE_MAX && record_decode(&loaded, buf, (int)got)) {
-        *r = loaded;
+        *r = loaded;                    /* the saved record replaces this session's */
+        r->saving = 1;
         r->storage = RECORD_STORAGE_LOADED;
     } else {
         r->storage = RECORD_STORAGE_DAMAGED;
     }
+    return 1;
+}
+
+void record_open(Record *r) {
+    record_init(r);
+    record_set_saving(r, 1);
 }
 
 int record_save(Record *r) {
@@ -127,6 +140,7 @@ int record_save(Record *r) {
     char tmp[sizeof record_path + 8];
     int n;
     FILE *f;
+    if (!r->saving) return 0;           /* saving is OFF: never touch the card */
     if (!fat_ready) { r->storage = RECORD_STORAGE_NONE; return 0; }
     n = record_encode(r, buf, (int)sizeof buf);
     if (n <= 0) { r->storage = RECORD_STORAGE_FAILED; return 0; }
@@ -230,8 +244,9 @@ int record_top_lines(const Record *r, int *lines, int capacity) {
 }
 
 void record_erase(Record *r) {
-    u8 storage = r->storage;
+    u8 storage = r->storage, saving = r->saving;
     record_init(r);
     r->storage = storage;
+    r->saving = saving;
     record_save(r);
 }

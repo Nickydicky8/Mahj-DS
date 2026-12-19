@@ -9,31 +9,31 @@ expire. Do this after the build for the version has turned green.
 1. Open https://github.com/Nickydicky8/Mahj-DS and click **Actions**.
 2. Click the newest run (its name is the commit message you typed; it needs a
    green tick).
-3. Scroll to **Artifacts** at the bottom and click **MahjDS-v30-ROM**. A zip
+3. Scroll to **Artifacts** at the bottom and click **MahjDS-v31-ROM**. A zip
    downloads (you must be logged in to GitHub to do this).
-4. Unzip it. Inside are `MahjDS-v30.nds` (DS, DS Lite, DraStic, melonDS) and
-   `MahjDS-v30-DSi.nds` (DSi / 3DS).
+4. Unzip it. Inside are `MahjDS-v31.nds` (DS, DS Lite, DraStic, melonDS) and
+   `MahjDS-v31-DSi.nds` (DSi / 3DS).
 
 ## 2. Create the release
 
 1. On the repository's main page, click **Releases** (right-hand column) —
    or go to https://github.com/Nickydicky8/Mahj-DS/releases — then click
    **Draft a new release** (or **Create a new release**).
-2. Click **Choose a tag**, type `v30`, then click **Create new tag: v30 on
+2. Click **Choose a tag**, type `v31`, then click **Create new tag: v31 on
    publish**. Leave the target branch as `main`.
-3. **Release title**: `Mahj DS v30`.
+3. **Release title**: `Mahj DS v31`.
 4. **Description**: paste a short summary, for example the first lines of the
-   v30 entry in `CHANGELOG.md`, and say which file to use:
-   - `MahjDS-v30.nds` for DS / DS Lite / emulators (DraStic, melonDS)
-   - `MahjDS-v30-DSi.nds` for DSi / 3DS
-5. Drag `MahjDS-v30.nds` and `MahjDS-v30-DSi.nds` into the box that says
+   v31 entry in `CHANGELOG.md`, and say which file to use:
+   - `MahjDS-v31.nds` for DS / DS Lite / emulators (DraStic, melonDS)
+   - `MahjDS-v31-DSi.nds` for DSi / 3DS
+5. Drag `MahjDS-v31.nds` and `MahjDS-v31-DSi.nds` into the box that says
    **Attach binaries by dropping them here**, and wait for both to finish
    uploading (a green bar / file names appear).
 6. Tick **Set as the latest release**. (Tick **Set as a pre-release** instead
    if it is still being tested.)
 7. Click **Publish release**.
 
-The page now has a permanent link, https://github.com/Nickydicky8/Mahj-DS/releases/tag/v30,
+The page now has a permanent link, https://github.com/Nickydicky8/Mahj-DS/releases/tag/v31,
 that you can share. GitHub also adds "Source code" zips automatically.
 
 ## 3. For the next version

@@ -5,11 +5,11 @@ Android emulators such as DraStic. Play alone against three computer players,
 or with 2-4 people passing the DS around (pass and play), using the 2026 card.
 Written in C with BlocksDS (libnds).
 
-**Current version: v30** — a **Record** of the hands you have won (saved in
+**Current version: v31** — fixes a start-up freeze in DraStic (saving is now OFF until you switch it on on the Record screen). Since v30: a **Record** of the hands you have won (saved in
 a file where the system has an SD card); a **Call time** setting; rearranging
 and sorting your rack while the card is open; the discard cursor stays where
 you left it; two new deluxe themes (Espresso Cappuccino and Matcha, 16 themes
-in all). Also: version-named ROMs (`MahjDS-v30.nds`), the card one section at a
+in all). Also: version-named ROMs (`MahjDS-v31.nds`), the card one section at a
 time, original chiptune music, calling discards by the card rules, pass and
 play for 2-4 people, 14 player icons, touch buttons, starred card lines;
 DS-only and DSi ROMs.
@@ -26,14 +26,15 @@ DS-only and DSi ROMs.
   colour themes and 6 deluxe painted scenes: Sakura Sunset, Sky Hopper,
   Meadow Route, Forest Quest, Espresso Cappuccino, Matcha) or Shuffle (new
   theme each hand); blind pass on/off (off by default); Call time (3 / 5 /
-  8 / 12 sec or Wait for me); Music on/off; RECORD. The version (v30) shows on
+  8 / 12 sec or Wait for me); Music on/off; RECORD. The version (v31) shows on
   the title screen and menu.
 - Record: hands played, wins (wall / discard), losses, wall games, best and
   average hand, which card lines you have won and how often, and your last 20
-  results (single player only). It is saved in `MahjDS-record.dat` next to
-  the game when the system gives the game an SD card or SD image (flashcart,
-  DSi, melonDS / DeSmuME SD folder); otherwise it is kept until the DS is
-  switched off and the Record screen says "NOT SAVED". SELECT twice erases it.
+  results (single player only). Saving to `MahjDS-record.dat` next to the game starts OFF (the game never
+  touches the SD card at start-up, which froze DraStic in v30). On the Record
+  screen press START (or the START: SD button) to turn Saving ON where there is
+  an SD card or SD image (flashcart, DSi, melonDS); turning it on loads the saved
+  record. Otherwise the Record is kept until the DS is switched off. SELECT twice erases it.
 - Music: seven original four-voice chiptunes, one for the colour themes and
   one per deluxe theme.
 - The 2026 card (X) opens on the top screen in the printed suit colours, with
@@ -56,7 +57,7 @@ DS-only and DSi ROMs.
 
 | When | Controls |
 |---|---|
-| Title / main menu | Up/Down choose a line; Left/Right or L/R change the theme, blind pass, call time or Music; A on RECORD opens it (L/R switch lists, Up/Down scroll, SELECT twice erases); A or START goes on to setup. Tap a line to use it (theme: tap the left half to go back, right half to go forward). |
+| Title / main menu | Up/Down choose a line; Left/Right or L/R change the theme, blind pass, call time or Music; A on RECORD opens it (L/R switch lists, Up/Down scroll, SELECT twice erases, START turns Saving ON/OFF); A or START goes on to setup. Tap a line to use it (theme: tap the left half to go back, right half to go forward). |
 | Setup | Up/Down or tap: 1-4 players; then each person picks an icon (D-pad or tap; A chooses, B goes back). |
 | Pass and play | When the DS has to change hands the rack is hidden: the named player takes the DS and presses A. |
 | Your rack | Tap a tile to choose it; drag it with the stylus to move it. Touch buttons at the bottom work like the keys they name. |
@@ -95,7 +96,7 @@ DS-only and DSi ROMs.
 - `source/record.c/.h` — the Record and its save file (`tests/test_record.c`).
 
 - `RELEASING.md` — how to publish a version as a GitHub Release.
-- `VERSION` — the version (v30). Change it and `source/version.h` together
+- `VERSION` — the version (v31). Change it and `source/version.h` together
   for a new release; GitHub names the ROMs from it.
 - `.github/workflows/build-nds.yml` — the GitHub build (BlocksDS Docker image).
 - `docs/history/` — notes from versions 6–17.

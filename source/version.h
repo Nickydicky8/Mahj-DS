@@ -3,5 +3,5 @@
 /* Must match the VERSION file (the tests check). The ROM files are named
    MahjDS-<version>.nds by the GitHub workflow, and the DS menu subtitle
    shows it too (Makefile). */
-#define MAHJDS_VERSION "v30"
+#define MAHJDS_VERSION "v31"
 #endif

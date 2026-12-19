@@ -21,7 +21,7 @@ static void test_counting(void) {
     Record r;
     int lines[CARD_LINE_COUNT], n, res, line, pts, k;
     record_init(&r);
-    assert(r.storage == RECORD_STORAGE_NONE && r.hands == 0);
+    assert(r.storage == RECORD_STORAGE_OFF && !r.saving && r.hands == 0);
     record_add_hand(&r, RECORD_RESULT_SELF, 4, 25);
     record_add_hand(&r, RECORD_RESULT_DISCARD, 4, 30);
     record_add_hand(&r, RECORD_RESULT_SELF, 9, 50);
@@ -152,6 +152,26 @@ static void test_file(void) {
     assert(!record_save(&b) && b.storage == RECORD_STORAGE_FAILED && b.hands == 1);
     finished(PHASE_HAND_WON, 1, 0, "2026-07", 0, 30);
     assert(record_note_game(&b, &g) && b.hands == 2 && b.storage == RECORD_STORAGE_FAILED);
+    /* Saving OFF (the start-up state): hands count, nothing is written. */
+    record_set_path(path);
+    remove(path);
+    record_init(&a);
+    assert(a.storage == RECORD_STORAGE_OFF && !a.saving);
+    finished(PHASE_HAND_WON, 1, 0, "2026-07", 0, 30);
+    assert(record_note_game(&a, &g) && a.hands == 1 && !record_save(&a) && access(path, F_OK) != 0);
+    /* Turning saving ON keeps this session's hands and writes them. */
+    assert(record_set_saving(&a, 1) && a.saving && a.hands == 1 && a.storage == RECORD_STORAGE_SAVED && access(path, F_OK) == 0);
+    /* OFF again: later hands are not written. */
+    assert(!record_set_saving(&a, 0) && !a.saving && a.storage == RECORD_STORAGE_OFF);
+    record_add_hand(&a, RECORD_RESULT_SELF, 2, 25);
+    assert(!record_save(&a));
+    record_init(&b); record_set_saving(&b, 1);
+    assert(b.hands == 1 && b.storage == RECORD_STORAGE_LOADED);       /* the file still has 1 */
+    /* Turning ON replaces this session's hands with the saved record. */
+    assert(record_set_saving(&a, 1) && a.hands == 1 && a.saving);
+    /* Erase while OFF does not touch the file. */
+    record_set_saving(&a, 0); record_erase(&a);
+    record_init(&b); record_set_saving(&b, 1); assert(b.hands == 1);
     remove(path);
     printf("PASS: record file: first start, save and load, only once per hand, damaged files ignored, erase, failing disk keeps counting.\n");
 }
@@ -170,9 +190,10 @@ int main(void) {
         (void)first;
     }
     record_open(&r);
-    assert(r.storage == RECORD_STORAGE_NONE);
+    assert(r.storage == RECORD_STORAGE_NONE && !r.saving);
     record_add_hand(&r, RECORD_RESULT_SELF, 2, 25);
     assert(!record_save(&r) && r.storage == RECORD_STORAGE_NONE && r.hands == 1);
+    assert(!record_set_saving(&r, 1) && !r.saving && r.storage == RECORD_STORAGE_NONE);   /* switch refuses */
     assert(access("never-written.dat", F_OK) != 0);
     printf("PASS: with no filesystem the record still counts and reports NOT SAVED.\n");
     return 0;

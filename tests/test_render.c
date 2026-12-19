@@ -166,7 +166,7 @@ static void test_menu(void) {
             record_add_hand(&rec, k % 3 ? RECORD_RESULT_SELF : RECORD_RESULT_DISCARD, (k * 7) % CARD_LINE_COUNT, 25 + (k % 4) * 5);
         record_add_hand(&rec, RECORD_RESULT_LOST, -1, 0);
         record_add_hand(&rec, RECORD_RESULT_WALL, -1, 0);
-        for (rec.storage = RECORD_STORAGE_NONE; rec.storage <= RECORD_STORAGE_FAILED; ++rec.storage) {
+        for (rec.storage = RECORD_STORAGE_NONE; rec.storage <= RECORD_STORAGE_OFF; ++rec.storage) {
             stub_force_input(KEY_TOUCH, 100, TITLE_ROW_RECORD * 8 + 2); title_update(&m);   /* a tap opens it */
             assert(m.screen == TITLE_SCREEN_RECORD && m.record_view == 0);
             draw_menu(&m, "record: hands won");
@@ -174,6 +174,11 @@ static void test_menu(void) {
         }
         stub_force_input(KEY_A, 0, 0); title_update(&m);
         assert(m.screen == TITLE_SCREEN_RECORD && title_record_list_count(&m) > TITLE_RECORD_LINES);
+        assert(!rec.saving);                                   /* OFF unless the player turns it on */
+        stub_force_input(KEY_START, 0, 0); title_update(&m);   /* START: saving ON (the stub has a card) */
+        assert(rec.saving); draw_menu(&m, "record: saving on");
+        stub_force_input(KEY_START, 0, 0); title_update(&m);
+        assert(!rec.saving && rec.hands == 42);
         for (k = 0; k < 40; ++k) { stub_force_input(KEY_DOWN, 0, 0); title_update(&m); draw_menu(&m, "record: scroll"); }
         assert(m.record_scroll == title_record_list_count(&m) - TITLE_RECORD_LINES);
         stub_force_input(KEY_UP, 0, 0); title_update(&m); assert(m.record_scroll == title_record_list_count(&m) - TITLE_RECORD_LINES - 1);

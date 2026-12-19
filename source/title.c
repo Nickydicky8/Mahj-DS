@@ -182,6 +182,12 @@ int title_record_list_count(const TitleMenu *m) {
 static int update_record(TitleMenu *m, u32 down) {
     int n, max_scroll;
     if (down & KEY_B) { m->screen = TITLE_SCREEN_MENU; m->record_armed = 0; return 0; }
+    if ((down & KEY_START) && m->record) {
+        record_set_saving(m->record, !m->record->saving);
+        m->record_scroll = 0;
+        m->record_armed = 0;
+        return 0;
+    }
     if (down & KEY_SELECT) {
         if (m->record_armed && m->record) {
             record_erase(m->record);

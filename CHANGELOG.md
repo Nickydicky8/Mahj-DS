@@ -1,5 +1,15 @@
 # Changelog
 
+## v31 — Saving is OFF until you turn it on (2026-12-19)
+
+- Fix: v30 froze on the title screen in DraStic because the game started the
+  SD card system at launch. The game no longer touches the SD card at start-up.
+- The Record screen has a Saving ON/OFF switch (START, or the "START: save"
+  button). It starts OFF. Turn it ON on a flashcart, DSi, or an emulator with an
+  SD folder/image (melonDS). Turning it ON loads the saved record (it replaces
+  the hands counted so far this session). If there is no SD card it says so and
+  stays OFF.
+
 ## v30 — Record, call time, card-view sorting, two café themes (2026-12-18)
 
 Playing

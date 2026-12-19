@@ -65,7 +65,7 @@ int main(void) {
     render_init();
     music_init();
     title_init(&menu);
-    record_open(&record);             /* the saved results, if there is a card */
+    record_init(&record);             /* saving stays OFF until the player turns it on */
     menu.record = &record;
 
     for (;;) {

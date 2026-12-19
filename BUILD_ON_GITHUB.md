@@ -52,27 +52,27 @@ If it's missing, add it by hand:
 4. Wait 3–5 minutes. A yellow circle means running, a green check means
    success and a red X means it failed (see Part D).
 5. Click the finished run. Scroll down to **Artifacts** and click
-   **MahjDS-v30-ROM** (the version changes each release; it comes from the
-   `VERSION` file). Your browser downloads a zip containing `MahjDS-v30.nds`
+   **MahjDS-v31-ROM** (the version changes each release; it comes from the
+   `VERSION` file). Your browser downloads a zip containing `MahjDS-v31.nds`
    (DS-only: use this one in DraStic, RetroArch and on a DS / DS Lite),
-   `MahjDS-v30-DSi.nds` (for DSi / 3DS) and `FIRST_ROM_TEST.md`.
+   `MahjDS-v31-DSi.nds` (for DSi / 3DS) and `FIRST_ROM_TEST.md`.
 
 ## Part C — Play it in DraStic (Android)
 
-1. Unzip the download and copy `MahjDS-v30.nds` (or newer) to your phone: by USB cable,
+1. Unzip the download and copy `MahjDS-v31.nds` (or newer) to your phone: by USB cable,
    Google Drive, or emailing it to yourself. Any folder works; a folder
    named `DS ROMs` keeps things tidy.
 2. Open DraStic, choose **Load new game**, browse to that folder and pick
-   `MahjDS-v30.nds`.
+   `MahjDS-v31.nds`.
 3. Work through `FIRST_ROM_TEST.md` and tell me what you see.
 
-In RetroArch, load `MahjDS-v30.nds` with the melonDS DS core; it starts in DS
+In RetroArch, load `MahjDS-v31.nds` with the melonDS DS core; it starts in DS
 mode, so no DSi files are needed. On a computer, standalone melonDS (version
 1.0 or newer) works well. If you ever see two
 white screens there, open Config > Emu settings > CPU and turn off the JIT
 recompiler.
 
-For a real DS / DS Lite later: copy `MahjDS-v30.nds` to a flashcart's SD card
+For a real DS / DS Lite later: copy `MahjDS-v31.nds` to a flashcart's SD card
 (R4-style cards), or on a DSi / 3DS use TWiLight Menu++.
 
 ## Part D — If the build fails (red X)

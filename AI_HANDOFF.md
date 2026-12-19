@@ -1,4 +1,4 @@
-# AI handoff — Mahj DS (v30)
+# AI handoff — Mahj DS (v31)
 
 Read this first when continuing the project in a new session. Verify claims
 against the actual files; this note can lag the code.
@@ -17,7 +17,7 @@ against the actual files; this note can lag the code.
 - Repository: https://github.com/Nickydicky8/Mahj-DS (public; the user chose
   this and is fine with it). Do not add card scans or images back in.
 
-## 2. Status at v30
+## 2. Status at v31
 - Engine: 152-tile set; deal (East 14, others 13); Charleston Right/Across/Left,
   optional second Charleston Left/Across/Right, blind passes on first Left and
   last Right only when `blind_pass_enabled` (menu option, default OFF - the
@@ -33,15 +33,15 @@ against the actual files; this note can lag the code.
   Call time (3/5/8/12 sec/Wait; title_call_frames()), Music ON/OFF, RECORD
   (TITLE_ROW_* in title.h; hint line on TITLE_ROW_HINT).
   B after a hand returns to the menu. Menu settings are not saved yet.
-- Call time (v30): GameState.call_frames (0 = wait) is set from the menu in
+- Call time (v31): GameState.call_frames (0 = wait) is set from the menu in
   seat_players(); it is the Joker-offer claim_timer (u16) and the pass and
   play call_window (0 -> GAME_CALL_WAIT_FRAMES). The Joker calls option was
   removed: Joker offers are always on.
-- Discard cursor (v30): keep_cursor() in game.c keeps `selected` between
+- Discard cursor (v31): keep_cursor() in game.c keeps `selected` between
   turns (clamped to the rack).
-- Card view (v30): VIEW_TYPED_CARD keeps the rack live: stylus drag and
+- Card view (v31): VIEW_TYPED_CARD keeps the rack live: stylus drag and
   START sort work (input.c rack_touch_allowed, tap_tile only selects there).
-- Record (v30): source/record.c. Single player hands only (game_human_count
+- Record (v31): source/record.c. Single player hands only (game_human_count
   == 1). main.c calls record_note_game() every frame; it counts a hand once
   (GameState.hand_recorded) when phase is HAND_WON/HAND_OVER, using
   winner_seat, win_by_discard, winning_hand_id + winning_alt -> card line.
@@ -52,10 +52,14 @@ against the actual files; this note can lag the code.
   Tests stub fat.h (tests/stubs/fat_stub.c, temp working directory).
   Record screen: TITLE_SCREEN_RECORD (title.c update_record, render.c
   draw_record_*). The BlocksDS filesystem code is part of libnds: no -lfat.
+  v31: v30 froze at the title in DraStic because main() called
+  fatInitDefault() at boot (DraStic has no DLDI for unpatched homebrew). Now
+  Record.saving starts 0 (storage OFF); only record_set_saving(r,1) (START on
+  the Record screen) touches the SD card; record_save does nothing while OFF.
   NOT yet confirmed on real builds: the user should check the CI build and
   whether saving works on their devices.
-- Version (v30): `VERSION` file -> Makefile GAME_SUBTITLE ("American Mah
-  Jongg v30"), the workflow's ROM names (MahjDS-$MAHJDS_VERSION.nds,
+- Version (v31): `VERSION` file -> Makefile GAME_SUBTITLE ("American Mah
+  Jongg v31"), the workflow's ROM names (MahjDS-$MAHJDS_VERSION.nds,
   -DSi.nds, artifact MahjDS-vNN-ROM) and `source/version.h` (MAHJDS_VERSION,
   shown on the title screen and menu). run_host_tests.sh checks VERSION,
   version.h, Makefile and the CHANGELOG head agree. Bump all for a release.
@@ -237,8 +241,8 @@ User-confirmed readings are listed in `cards/2026-transcription-notes.md`.
 ## 8. Plan
 1. **Pixel graphics:** v24 tiles, v25 title screen + 10 themes, v26 deluxe
    theme + colour card on top, v29 three more deluxe themes, card sections
-   and music, v30 Record/call time/two café themes. Next: user feedback on
-   v30 (does the Record save on their devices?) and v29 music pitch/volume
+   and music, v31 Record/call time/two café themes. Next: user feedback on
+   v31 (does the Record save on their devices?) and v29 music pitch/volume
    on hardware; then scoring/payments, saved
    settings (theme, music, players, icons, stars), sound effects.
 2. **Full game loop:** scoring and payments (section 5), wall game, East

@@ -758,7 +758,8 @@ static const char *record_storage_text(int storage) {
     case RECORD_STORAGE_SAVED:   return "Saved in MahjDS-record.dat, next to the game.";
     case RECORD_STORAGE_DAMAGED: return "The old record file was damaged and ignored. Starting fresh.";
     case RECORD_STORAGE_FAILED:  return "SAVE FAILED (card full or locked). Kept until you switch off.";
-    default:                     return "NOT SAVED: no SD card found. Kept until you switch off.";
+    case RECORD_STORAGE_NONE:    return "NOT SAVED: no SD card found. Kept until you switch off.";
+    default:                     return "Saving is OFF: kept until you switch off. START turns it ON if you have an SD card or SD image (not DraStic).";
     }
 }
 
@@ -779,6 +780,7 @@ static void draw_record_top(const TitleMenu *m) {
     scr_text(s, 9, 2, "%-16s%u pts", "Best hand", (unsigned)r->best_points);
     scr_text(s, 10, 2, "%-16s%u pts", "Average win", wins ? (unsigned)(r->points_total / wins) : 0u);
     scr_center(s, 12, "1 player games only");
+    scr_text(s, 13, 2, "Saving: %s", r->saving ? "ON" : "OFF");
     scr_wrap(s, 15, 1, 30, 4, record_storage_text(r->storage));
     if (m->record_armed) scr_center(s, 20, "SELECT again: ERASE ALL");
 }
@@ -815,10 +817,11 @@ static void draw_record_bottom(const TitleMenu *m) {
     if (n > TITLE_RECORD_LINES) scr_text(s, 17, 1, "%d-%d of %d", m->record_scroll + 1, m->record_scroll + shown, n);
     BUTTONS(BUTTON_ROW0, {KEY_UP, "UP"}, {KEY_DOWN, "DOWN"}, {KEY_L, "L/R: list"});
     {
-        ButtonSpec erase[2];
-        erase[0].key = KEY_SELECT; erase[0].label = m->record_armed ? "SELECT: SURE?" : "SELECT: erase";
-        erase[1].key = KEY_B; erase[1].label = "B: back";
-        button_row(BUTTON_ROW0 + 2, erase, 2, m->record_armed ? 1u : 0u);
+        ButtonSpec erase[3];
+        erase[0].key = KEY_SELECT; erase[0].label = m->record_armed ? "SEL: YES" : "SEL: del";
+        erase[1].key = KEY_START; erase[1].label = "START: SD";
+        erase[2].key = KEY_B; erase[2].label = "B: back";
+        button_row(BUTTON_ROW0 + 2, erase, 3, m->record_armed ? 1u : 0u);
     }
 }
 

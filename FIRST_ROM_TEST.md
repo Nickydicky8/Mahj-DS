@@ -1,11 +1,11 @@
-# Mahj DS — ROM test checklist (v30)
+# Mahj DS — ROM test checklist (v31)
 
-GitHub now names the ROM after the version: use `MahjDS-v30.nds` (DS-only) in
-DraStic, RetroArch and on a DS / DS Lite (`MahjDS-v30-DSi.nds` is for DSi/3DS).
+GitHub now names the ROM after the version: use `MahjDS-v31.nds` (DS-only) in
+DraStic, RetroArch and on a DS / DS Lite (`MahjDS-v31-DSi.nds` is for DSi/3DS).
 
 **Version**
 - [ ] The title screen (bottom right of the top screen) and the main menu
-      (top right) show `v30`. DraStic's game list shows "American Mah Jongg v30".
+      (top right) show `v31`. DraStic's game list shows "American Mah Jongg v31".
 
 **Music**
 - [ ] Music plays on the title screen (Parlor Breeze). The menu line says
@@ -24,7 +24,7 @@ DraStic, RetroArch and on a DS / DS Lite (`MahjDS-v30-DSi.nds` is for DSi/3DS).
 - [ ] All text sits on its dark panels and is easy to read.
 - [ ] Switching between deluxe themes (or Shuffle) shows no garbage tiles.
 
-**New in v30**
+**New in v31**
 - [ ] Open the card (X) and drag a tile in your rack with the stylus: it moves.
       START (or the "START: sort" button) sorts the rack while the card is open.
 - [ ] Discard a tile: the cursor stays on the same spot for your next turn
@@ -34,11 +34,14 @@ DraStic, RetroArch and on a DS / DS Lite (`MahjDS-v30-DSi.nds` is for DSi/3DS).
       that uses a Joker, the "passing in N" countdown follows the setting.
 - [ ] RECORD opens the Record screen. Play a hand to the end, then look again:
       "Hands played" went up and the win (or loss) is in the lists.
-- [ ] Is the Record kept after closing the game and starting it again? The top
-      screen of the Record says where it is saved ("Saved in MahjDS-record.dat"
-      or "NOT SAVED"). DraStic only keeps it if you set up a drastic_dldi.img;
-      melonDS / DeSmuME need an SD folder or image; a DS flashcart needs DLDI
-      support (it is usually automatic).
+- [ ] DraStic: the title screen no longer freezes and the blink animation runs
+      (this was the v31 fix).
+- [ ] RECORD shows "Saving: OFF". START (or the START: SD button) turns it ON:
+      melonDS / flashcart: "Saved in MahjDS-record.dat"; with no SD card it says
+      "NOT SAVED" and stays OFF. Turning it ON in DraStic may hang it: if so,
+      leave Saving OFF there.
+- [ ] melonDS: with Saving ON, finish a hand, close the game, reopen it, turn
+      Saving ON again: the record is still there.
 
 **The card (X)**
 - [ ] It opens on the section of the line you were on, e.g. "< 2026 >".
